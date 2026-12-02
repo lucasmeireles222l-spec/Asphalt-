@@ -1791,10 +1791,10 @@ function award(rank,bust){const l0=lvl(),r0=rkI(),xp=bust?20:Math.round([250,150
 /* upgrades avançados */
 const UPG=[['tur','Turbo',2800],['brk','Freios',1800],['tir','Pneus',2000],['ecu','ECU',2400],['exh','Escape',1500],['nit','Nitro',2600],['gbx','Câmbio',2200],['clu','Embreagem',1700],['rad','Radiador',1600]];
 /* LIMITE GLOBAL 500 km/h: VMAX = teto absoluto; acima de VKNEE (470) a velocidade potencial (tunagem+nitro) é comprimida de forma monotônica até VMAX, preservando a ordem entre os carros */
-const VMAX=530/3.6,V500=500/3.6,VKNEE=470/3.6,VRAW=1100/3.6,spdLim=v=>v<=VKNEE?v:VKNEE+(V500-VKNEE)*(Math.min(v,VRAW)-VKNEE)/(VRAW-VKNEE);
+const VMAX=550/3.6,VLIM=530/3.6,V500=500/3.6,VKNEE=470/3.6,VRAW=1100/3.6,spdLim=v=>v<=VKNEE?v:VKNEE+(V500-VKNEE)*(Math.min(v,VRAW)-VKNEE)/(VRAW-VKNEE);
 function tuned(i,b){const sp=CARS[i],c=b?{}:cu(i),g=q=>c[q]||0,gr=1.8-sp.len*sp.wid/9*.75;
   const tm=g('eng')*.045+g('tur')*.02+g('ecu')*.015+g('exh')*.01+g('rad')*.012;
-  const rawTop=sp.tt?sp.top+(sp.tt-sp.top)*Math.min(1,tm/.306):sp.top*(1+tm),nb0=sp.nb||22,lt=sp.lim?Math.min(rawTop,VMAX):spdLim(rawTop),nbE=sp.lim?Math.max(0,Math.min(nb0,VMAX-lt)):Math.max(0,spdLim(rawTop+nb0)-lt);
+  const rawTop=sp.tt?sp.top+(sp.tt-sp.top)*Math.min(1,tm/.306):sp.top*(1+tm),nb0=sp.nb||22,vm=sp.vmx||VLIM,lt=sp.lim?Math.min(rawTop,vm):spdLim(rawTop),nbE=sp.lim?Math.max(0,Math.min(nb0,vm-lt)):Math.max(0,spdLim(rawTop+nb0)-lt);
   return{top:lt,nbE:nbE,acc:sp.acc*(1+g('eng')*.09+g('tur')*.06+g('ecu')*.04+g('exh')*.02+g('clu')*.03),grip:gr*(1+g('tir')*.07+g('sus')*.03),brk:(42+gr*14)*(1+g('brk')*.12)};}
 const ownd=(c,f,v)=>v==0||(c.own||[]).includes(f+':'+v);
 function upgUI(c){$('upg').innerHTML='<button class="pt on2" data-pg="1" style="width:100%">PAGAR COM: '+(payG?'🪙 GOLD':'💵 DINHEIRO')+' · toque para trocar</button>'+UPG.map(u=>{const L=c[u[0]]||0,gl=u[0]=='nit'||payG,p=gl?gcost(u[2]*UPM*(L+1)):u[2]*UPM*(L+1),ca=gl?(S.gold|0)>=p:S.money>=p;return '<button class="pt" data-u="'+u[0]+'"'+(L>=3||!ca?' disabled':'')+'>'+u[1]+' '+L+'/3'+(L<3?' · '+(gl?'🪙 ':'$ ')+fmt(p):' · MAX')+'</button>';}).join('');
@@ -7165,17 +7165,17 @@ var VIPS=[
   ep:{t:'sawtooth',b:42,m:215,s:.86,w:1,lf:.35,cyl:8,tur:1,pop:1}},
  {n:'OUTLAW VIP X',vid:'vip_x',vip:2,vglb:'vipx',p:0,top:462/3.6,tt:489/3.6,nb:10/3.6,lim:1,acc:68,len:4.7,wid:2.34,h:.38,cab:.31,cl:1.2,cz:-.15,cat:'VIP ELITE',hnd:1.26,rf:1.3,ft:.26,fl:1,sc:1,nz:.28,
   ep:{t:'triangle',b:36,m:245,s:.95,w:1,lf:.5,cyl:12,tur:2,pop:1}},
- {n:'PORSCHE GT3 CELESTIAL',vid:'porsche_gt3_celestial',vip:3,cel:1,glb:'celestial',p:0,top:470/3.6,tt:520/3.6,nb:10/3.6,lim:1,acc:80,len:4.55,wid:2.3,h:.4,cab:.33,cl:1.25,cz:-.1,cat:'CELESTIAL',hnd:1.34,rf:1.3,ft:.26,fl:1,sc:1,
+ {n:'PORSCHE GT3 CELESTIAL',vid:'porsche_gt3_celestial',vip:3,cel:1,glb:'celestial',p:0,top:470/3.6,tt:520/3.6,nb:30/3.6,vmx:550/3.6,lim:1,acc:80,len:4.55,wid:2.3,h:.4,cab:.33,cl:1.25,cz:-.1,cat:'CELESTIAL',hnd:1.34,rf:1.3,ft:.26,fl:1,sc:1,
  ep:{t:'sawtooth',b:54,m:300,s:.97,w:1,lf:.3,cyl:6,tur:0,pop:1}},
  /* NOCTYRA X: velocidades EXATAS em km/h → m/s (a física usa m/s; HUD = m/s×3,6): 650 original · 700 totalmente tunado (tt) · +40 com nitro (nb) = 740 */
  {n:'NOCTYRA X',vid:'noctyra_x',vip:4,glb:'noctyra',p:0,top:466/3.6,tt:510/3.6,nb:10/3.6,lim:1,acc:110,hard:1,len:4.46,wid:2.15,h:.4,cab:.33,cl:1.25,cz:-.1,cat:'VIP',hnd:1.3,rf:1.3,ft:.26,fl:1,sc:1,nz:.28,
   ep:{t:'sawtooth',b:50,m:290,s:.96,w:1,lf:.32,cyl:8,tur:1,pop:1}},
  /* GTR 34 (VIP · INDISPONÍVEL): aparece na garagem com o modelo 3D do R34, mas NÃO pode ser comprado (soon:1).
   * Não existe produto dele na loja e todos os caminhos de compra ignoram carros com soon. Para liberar no futuro: remova "soon:1". */
- {n:'GTR 34',vid:'r34_ztune',vip:4,glb:'r34',soon:1,p:0,top:440/3.6,tt:460/3.6,nb:10/3.6,lim:1,acc:62,len:4.55,wid:2.05,h:.45,cab:.35,cl:1.3,cz:0,cat:'VIP',hnd:1.22,rf:1.3,ft:.26,fl:1,sc:1,nz:.28,wr:.33,rgp:[.66,.9,2.3],
+ {n:'GTR 34',vid:'r34_ztune',vip:4,glb:'r34',soon:1,p:0,top:440/3.6,tt:499/3.6,nb:10/3.6,lim:1,acc:62,len:4.55,wid:2.05,h:.45,cab:.35,cl:1.3,cz:0,cat:'VIP',hnd:1.22,rf:1.3,ft:.26,fl:1,sc:1,nz:.28,wr:.33,rgp:[.66,.9,2.3],
   ep:{t:'sawtooth',b:46,m:265,s:.95,w:1,lf:.4,cyl:6,tur:2,pop:1}},
  /* CORVETTE C8.R GT3 · VIP de loja (Pix). Modelo GLB externo models/corvette_c8r.glb. Preço = produto no painel ADM (Tipo "Carro VIP", car_id corvette_c8r). Fica por último: índices dos outros carros não mudam. */
- {n:'CORVETTE C8.R',cid:'corvette_c8r',vid:'corvette_c8r',vip:2,glb:'c8r',c8r:1,p:0,top:335/3.6,tt:364/3.6,nb:10/3.6,lim:1,acc:72,len:4.75,wid:2.1,h:.42,cab:.33,cl:1.25,cz:-.1,cat:'VIP',hnd:1.28,rf:1.2,ft:.24,fl:1,sc:1,nz:.28,wr:.345,rgp:[.7,.76,2.3],col:[2.05,4.55],thumb:'models/corvette_c8r_thumb.jpg',
+ {n:'CORVETTE C8.R',cid:'corvette_c8r',vid:'corvette_c8r',vip:2,glb:'c8r',c8r:1,p:0,top:335/3.6,tt:503/3.6,nb:10/3.6,lim:1,acc:72,len:4.75,wid:2.1,h:.42,cab:.33,cl:1.25,cz:-.1,cat:'VIP',hnd:1.28,rf:1.2,ft:.24,fl:1,sc:1,nz:.28,wr:.345,rgp:[.7,.76,2.3],col:[2.05,4.55],thumb:'models/corvette_c8r_thumb.jpg',
   ep:{t:'sawtooth',b:54,m:300,s:.96,w:1,lf:.3,cyl:8,tur:0,pop:1}}
 ];
 var VIDX={};
