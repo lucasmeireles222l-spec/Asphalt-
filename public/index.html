@@ -213,7 +213,7 @@ body.hudEdit #hudEd{display:block}
 </div>
 <div id="ov">
   <div><h1 class="ttl"><small>★ UNDERGROUND SERIES ★</small>ASPHALT <span>OUTLAWS</span></h1><div class="lbl" style="margin-top:6px;letter-spacing:.3em">Acelere · Derrape · Domine a noite</div></div>
-  <p>Desvie do tráfego e acelere pela cidade.<br>Teclado: setas ou WASD · Espaço = freio · Shift = nitro.<br>Celular: use os botões na tela.<br><small style="opacity:.45;font-size:10px;letter-spacing:0">Som do motor do R34: gravação de LowFps, CC BY 3.0 (Wikimedia Commons) — editada (recortes, loops, pitch).</small></p>
+  <p>Desvie do tráfego e acelere pela cidade.<br>Teclado: setas ou WASD · Espaço = freio · Shift = nitro.<br>Celular: use os botões na tela.<br><small style="opacity:.45;font-size:10px;letter-spacing:0">Corvette C8.R GT3: modelo 3D fornecido pelo desenvolvedor (ver CREDITOS-CORVETTE.txt).<br>Som do motor do R34: gravação de LowFps, CC BY 3.0 (Wikimedia Commons) — editada (recortes, loops, pitch).</small></p>
   <div id="bot"><div id="menu"><div id="mi" class="box" style="text-align:center"></div><button id="rs" style="display:none">▶ CONTINUAR</button><button id="gr">🏁 CORRIDA</button><button id="cl" style="background:#7c1d1d;border-color:#ff3b3b">🚨 CORRIDA CLANDESTINA</button><button id="gg">🔧 GARAGEM</button><div id="msec"><button id="go">🌆 MUNDO ABERTO</button><button id="fs">⛶ TELA CHEIA</button><button id="snd">🔊 SOM: ON</button><button id="trb">⚙ CÂMBIO: AUTOMÁTICO</button><button id="sal">🔔 ALERTA DE MARCHA: ON</button><button id="qb">🎞 GRÁFICOS</button></div><div class="box" style="display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px">🔊<input type="range" id="vol" min="0" max="1" step=".05" value=".7" style="width:90px">📷<input type="range" id="cdist" min=".7" max="1.7" step=".1" value="1" style="width:90px"></div><div class="lbl" style="text-align:center">Teclado: setas/WASD · Espaço freia · Shift nitro</div></div><div id="rsel" style="display:none"><div class="lbl">Escolha o mapa</div><div id="rtiers" style="display:flex;flex-direction:column;gap:10px"></div><button id="rback">VOLTAR</button></div><div id="res" style="display:none"><h2 id="rtitle" style="margin:0;font-size:40px;font-style:italic"></h2><div id="rtxt"></div><button id="again">🏁 COMEÇAR PRÓXIMA PARTIDA</button><button id="tomenu">🏠 IR PARA O MENU</button></div></div>
 </div>
 <div id="flag">🏁🏁🏁</div><div id="cf"></div><button id="hb">☰</button><input id="camZoom" type="range" min="0.75" max="1.8" step="0.05" value="1" aria-label="Distância da câmera"><button id="cam">TERCEIRA</button>
@@ -507,8 +507,8 @@ function aoGarTint(on){try{scene.traverse(function(o){if(o.isHemisphereLight){if
  if(!_aoHemi)return;if(on){_aoHemi.o.color.setHex(0xe9e5dd);_aoHemi.o.groundColor.setHex(0x1a1a1a);sun.color.setHex(0xfff1dc);}
  else{_aoHemi.o.color.setHex(_aoHemi.s);_aoHemi.o.groundColor.setHex(_aoHemi.g);setTime(timeMode);}}catch(e){}}
 function makeCar(color,spec,o){
-  spec=spec||(()=>{let c,n=0;do c=CARS[Math.random()*CARS.length|0];while((c.adm||c.gold||c.vid)&&++n<50);return c;})(); o=o||{};
-  if(spec&&(spec.vip||spec.leg))return heroCar(color,spec,o);
+  spec=spec||(()=>{let c,n=0;do c=CARS[Math.random()*CARS.length|0];while((c.adm||c.gold||c.vid||c.c8r)&&++n<50);return c;})(); o=o||{};
+  if(spec&&(spec.vip||spec.leg||spec.c8r))return heroCar(color,spec,o);
   const g=new THREE.Group(), L=spec.len, W=spec.wid, H=spec.h, U=gcache('U',()=>new THREE.BoxGeometry(1,1,1)), hi=!!o.hi, fin=o.fin|0;
   const pk=color+'|'+fin, PD=fin>2?aoPD(fin):fin==1?{metalness:.25,roughness:.62,clearcoat:0,envMapIntensity:.9}:fin==2?{metalness:1,roughness:.1,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.4}:{metalness:.85,roughness:.22,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.6};
   const P=_gc[pk]||(_gc[pk]=aoFin(new THREE.MeshPhysicalMaterial(Object.assign({color:color},PD)),fin)), GL=hi?SM.GLh:SM.GL, bk=SM.bk, cr=SM.cr;
@@ -1008,6 +1008,9 @@ function glbState(def){return Object.assign({st:0,root:null,wait:[],failW:[],tri
 const GLBM={noctyra:glbState({data:'noct-glb-data',url:'models/noctyra_x.glb',key:'noctyra'}),celestial:glbState({data:'glb-data-celestial',url:'models/porsche_gt3_celestial.glb',key:'celestial'}),vipx:glbState({data:'glb-data-vipx',url:'models/vip_x.glb',key:'vipx',hide:GLB_HIDE_VX}),
   /* NISSAN SKYLINE GT-R R34 NISMO Z-TUNE (exclusivo por código): GLB convertido do FBX 'FINAL_MODEL_RF' (R34 C-West), ~173k tris, nós Body/Wheel_FL/FR/RL/RR (pinças estáticas no Body), pintura = material Paint_Body, aro = Alloy_Black, pneu = Tire */
   r34:glbState({data:'glb-data-r34',url:'models/r34_ztune.glb',key:'r34',hide:{1:[],0:['Interior','InteriorTilling','SeatBelt']},shadow:['Tire','Coloured']})};
+/* CORVETTE C8.R GT3 (carro novo): GLB EXTERNO models/corvette_c8r.glb (~6 MB, ~60k tris). Sem <script> embutido => noctLoad usa L.load(url).
+ * Materiais renomeados no pipeline: INT_* = interior/cockpit (escondidos no LOD 0), UND_* = assoalho/motor (escondidos nos LODs 0 e 1). */
+GLBM.c8r=glbState({data:'glb-data-c8r',url:'models/corvette_c8r.glb',key:'c8r',hide:{1:['UND_CHASSIS'],0:['UND_CHASSIS','INT_COCKPIT','INT_INTERIOR']},shadow:['BODY','TIRE']});
 function noctScript(cb){if(THREE.GLTFLoader)return cb();
   const inl=document.getElementById('noct-gltfloader-src');  /* GLTFLoader r128 EMBUTIDO (sem depender de CDN) */
   if(inl&&inl.textContent.trim()){try{const sc=document.createElement('script');sc.textContent=inl.textContent;document.head.appendChild(sc);if(THREE.GLTFLoader)return cb();}catch(e){console.error('NOCTYRA loader embutido falhou',e);}}const u=['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js','https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'];let i=0;
@@ -1175,9 +1178,10 @@ function noctCar(color,spec,o){
     ['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].forEach(nm=>{const src=root.getObjectByName(nm);if(!src)return;
       const c=src.clone(true);MX.compose(c.position,c.quaternion,c.scale);MX.premultiply(RY);MX.decompose(c.position,c.quaternion,c.scale);
       const ctr=c.position.clone(),hub=new THREE.Group(),spin=new THREE.Group(),wrap=new THREE.Group();
-      hub.userData.hub=1;hub.rotation.z=Math.PI/2;hub.position.copy(ctr);
+      hub.userData.hub=1;hub.rotation.z=Math.PI/2;hub.position.copy(ctr);const steerW=spec.c8r&&/_F[LR]$/.test(nm);
       wrap.rotation.z=-Math.PI/2;wrap.position.copy(ctr).negate().applyEuler(wrap.rotation);
-      wrap.add(c);spin.add(wrap);hub.add(spin);g.add(hub);wh.push(spin);dress(c,true);});
+      wrap.add(c);spin.add(wrap);hub.add(spin);if(steerW){const st=new THREE.Group();st.position.copy(ctr);hub.position.set(0,0,0);st.add(hub);g.add(st);(g.userData.stg=g.userData.stg||[]).push(st);}else g.add(hub);wh.push(spin);dress(c,true);});
+    if(g.userData.stg){const stg=g.userData.stg;g.userData.stf=function(sv){const a=-sv*.42;for(let q=0;q<stg.length;q++)stg[q].rotation.y=a;};}
     if(led.m){const base=led.e;led.color.setHex=function(h){const on=h===0xff3b3b;led.m.emissive.copy(base).multiplyScalar(on?3:1);};}
     if(g.userData.fb){g.remove(g.userData.fb);g.userData.fb=null;}   /* modelo real carregou: tira o carro de recuperação */
     g.userData.wh=wh;g.userData.wr=spec.wr||.343;g.userData.tl=led;g.userData.rg=rg;
@@ -2405,7 +2409,7 @@ function update(dt){
     const m=t.mesh; m.position.z-=t.speed*dt; spinCar(m,t.speed,dt);
     if(m.position.z>z+30||m.position.z<z-380) respawn(t,z-150-Math.random()*220);
     const dx=x-m.position.x, dz=z-m.position.z;
-    if(Math.abs(dx)<2.1&&Math.abs(dz)<4.3){
+    if(Math.abs(dx)<(sp0.col?sp0.col[0]:2.1)&&Math.abs(dz)<(sp0.col?sp0.col[1]:4.3)){
       speed=Math.min(speed,t.speed*0.7); shake=.6; vx=Math.max(-16,Math.min(16,vx+Math.sign(dx||1)*7)); svy+=2.5; thud(.6);
       if(Math.abs(dx)>1.2) x+=Math.sign(dx)*2*dt*10; else z=m.position.z+Math.sign(dz||1)*4.3;
     }
@@ -2442,7 +2446,7 @@ function update(dt){
   const ac=(speed-psp)/Math.max(dt,.001); psp=speed;
   svy+=(-(70+(tune.sus||0)*16)*sy-(9+(tune.sus||0)*2)*svy)*dt+(Math.random()-.5)*Math.min(Math.abs(speed),80)*.01; sy=Math.max(-.12,Math.min(.15,sy+svy*dt));
   roll+=((-vx*(.012-(tune.sus||0)*.0015)-steer*.02*Math.min(1,as/30))-roll)*Math.min(1,dt*(7+(tune.sus||0))); pitch+=((-Math.max(-12,Math.min(20,ac))*.0035)-pitch)*Math.min(1,dt*6);
-  aoSafe(dt);player.position.set(x,Math.max(0,sy),z); player.rotation.z=roll; player.rotation.x=pitch; spinCar(player,speed,dt); brk(player,k.brake&&speed>1);
+  aoSafe(dt);player.position.set(x,Math.max(0,sy),z); player.rotation.z=roll; player.rotation.x=pitch; spinCar(player,speed,dt); if(player.userData&&player.userData.stf)player.userData.stf(steer); brk(player,k.brake&&speed>1);
   {let ry;if(mode=='free')ry=hd-steer*.08*Math.min(1,as/10)*(1+drift*.6);
    else{const tg=-(speed>0?Math.atan2(vx,Math.max(as,6))*.85:0)-steer*.1*Math.min(1,as/10)-steer*drift*.4;yv+=(Math.max(-.8,Math.min(.8,tg))-yv)*Math.min(1,dt*12);ry=yv;}
    player.rotation.y=ry;}
@@ -5842,7 +5846,7 @@ function runThumbs(){if(tBusy||!tq.length)return;tBusy=1;requestAnimationFrame((
   }catch(e){if(j)THUMB.set(j.key,'');}
   if(j&&j.el)applyThumb(j);runThumbs();});}
 function applyThumb(j){const u=THUMB.get(j.key);if(!j.el||!j.el.isConnected)return;if(u){const im=document.createElement('img');im.alt='';im.src=u;im.draggable=false;j.el.replaceWith(im);}else j.el.textContent='🚘';}
-function askThumb(el,i,cust){const key=i+'|'+JSON.stringify(norm(cust,i));const j={el,i,cust,key};if(THUMB.has(key)){applyThumb(j);return;}tq.push(j);runThumbs();}
+function askThumb(el,i,cust){const key=i+'|'+JSON.stringify(norm(cust,i));const j={el,i,cust,key};{const sp=API().CARS[i];if(sp&&sp.thumb&&!THUMB.has(key))THUMB.set(key,sp.thumb);}if(THUMB.has(key)){applyThumb(j);return;}tq.push(j);runThumbs();}
 
 function owned(){const a=API(),S=a.S,seen={},out=[];(S.own||[]).forEach(i=>{if(seen[i]||!a.CARS[i]||a.hid(i))return;seen[i]=1;out.push(i);});return out.sort((x,y)=>x-y);}
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -7169,7 +7173,10 @@ var VIPS=[
  /* GTR 34 (VIP · INDISPONÍVEL): aparece na garagem com o modelo 3D do R34, mas NÃO pode ser comprado (soon:1).
   * Não existe produto dele na loja e todos os caminhos de compra ignoram carros com soon. Para liberar no futuro: remova "soon:1". */
  {n:'GTR 34',vid:'gtr_34',vip:4,glb:'r34',soon:1,p:0,top:440/3.6,tt:460/3.6,nb:10/3.6,lim:1,acc:62,len:4.55,wid:2.05,h:.45,cab:.35,cl:1.3,cz:0,cat:'VIP',hnd:1.22,rf:1.3,ft:.26,fl:1,sc:1,nz:.28,wr:.33,rgp:[.66,.9,2.3],
-  ep:{t:'sawtooth',b:46,m:265,s:.95,w:1,lf:.4,cyl:6,tur:2,pop:1}}
+  ep:{t:'sawtooth',b:46,m:265,s:.95,w:1,lf:.4,cyl:6,tur:2,pop:1}},
+ /* CORVETTE C8.R GT3 · VIP de loja (Pix). Modelo GLB externo models/corvette_c8r.glb. Preço = produto no painel ADM (Tipo "Carro VIP", car_id corvette_c8r). Fica por último: índices dos outros carros não mudam. */
+ {n:'CORVETTE C8.R',cid:'corvette_c8r',vid:'corvette_c8r',vip:2,glb:'c8r',c8r:1,p:0,top:335/3.6,tt:364/3.6,nb:10/3.6,lim:1,acc:72,len:4.75,wid:2.1,h:.42,cab:.33,cl:1.25,cz:-.1,cat:'VIP',hnd:1.28,rf:1.2,ft:.24,fl:1,sc:1,nz:.28,wr:.345,rgp:[.7,.76,2.3],col:[2.05,4.55],thumb:'models/corvette_c8r_thumb.jpg',
+  ep:{t:'sawtooth',b:54,m:300,s:.96,w:1,lf:.3,cyl:8,tur:0,pop:1}}
 ];
 var VIDX={};
 VIPS.forEach(function(v){if(!CARS.some(function(c){return c.vid===v.vid;}))CARS.push(v);});
@@ -7513,7 +7520,7 @@ function pcard(p){var q=function(f,v,t){return '<label class="mt">'+t+'</label><
   var promoEnd=p.promo_ends_at?new Date(p.promo_ends_at).toISOString().slice(0,16):'';
   return '<div class="card" data-pid="'+esc(p.id)+'"><div class="r"><b>'+esc(p.name||'Novo produto')+'</b><label class="mt"><input type="checkbox" data-f="active" style="width:auto;margin:0 6px 0 0"'+(p.active?' checked':'')+'>ativo</label></div>'+
    q('id',p.id,'ID (a-z, 0-9, _)')+q('name',p.name,'Nome')+'<label class="mt">Tipo</label><select data-f="kind"><option value="gold"'+(p.kind==='gold'?' selected':'')+'>Gold</option><option value="tickets"'+(p.kind==='tickets'?' selected':'')+'>Tickets</option><option value="car"'+(p.kind==='car'?' selected':'')+'>Carro VIP</option></select>'+
-   q('qty',p.qty,'Quantidade (Gold/Tickets)')+'<label class="mt">Carro (só tipo Carro VIP)</label><select data-f="car_id"><option value="">—</option><option value="vip_rs"'+(p.car_id==='vip_rs'?' selected':'')+'>OUTLAW VIP RS</option><option value="vip_x"'+(p.car_id==='vip_x'?' selected':'')+'>OUTLAW VIP X</option><option value="porsche_gt3_celestial"'+(p.car_id==='porsche_gt3_celestial'?' selected':'')+'>PORSCHE GT3 CELESTIAL</option><option value="noctyra_x"'+(p.car_id==='noctyra_x'?' selected':'')+'>NOCTYRA X</option></select>'+
+   q('qty',p.qty,'Quantidade (Gold/Tickets)')+'<label class="mt">Carro (só tipo Carro VIP)</label><select data-f="car_id"><option value="">—</option><option value="vip_rs"'+(p.car_id==='vip_rs'?' selected':'')+'>OUTLAW VIP RS</option><option value="vip_x"'+(p.car_id==='vip_x'?' selected':'')+'>OUTLAW VIP X</option><option value="porsche_gt3_celestial"'+(p.car_id==='porsche_gt3_celestial'?' selected':'')+'>PORSCHE GT3 CELESTIAL</option><option value="noctyra_x"'+(p.car_id==='noctyra_x'?' selected':'')+'>NOCTYRA X</option><option value="corvette_c8r"'+(p.car_id==='corvette_c8r'?' selected':'')+'>CORVETTE C8.R</option></select>'+
    q('price_cents',p.price_cents,'Preço em CENTAVOS (ex.: 1990 = R$ 19,90)')+q('promo_price_cents',p.promo_price_cents,'Preço promocional em centavos (vazio = sem promoção)')+
    '<label class="mt">Fim da promoção (vazio = sem prazo)</label><input type="datetime-local" data-f="promo_ends_at" value="'+promoEnd+'">'+q('gold_price',p.gold_price,'Preço em Gold (só carros; vazio = só PIX)')+q('sort',p.sort,'Ordem')+
    '<button class="go" data-sv="'+esc(p.id)+'" style="width:100%">SALVAR</button></div>';}
@@ -7539,6 +7546,16 @@ var ms=$('msec');if(ms)ms.before(b);
 window.AOLOJA={open:openShop,sync:syncState};
 })();
 
+</script>
+<script id="c8rJs">
+/* CORVETTE C8.R (VIP) — extras: som V8 e pré-carga do modelo quando a conta já possui o carro. */
+(function(){
+'use strict';
+var G=window.AOG;if(!G||!G.CARS)return;
+try{if(typeof AO_ENG_RULES!=='undefined')AO_ENG_RULES.unshift([/Corvette/i,'v8p']);}catch(e){}
+function idx(){return G.CARS.findIndex(function(c){return c&&c.c8r;});}
+var n=0;(function pre(){var i=idx();try{if(i>=0&&G.S.own.indexOf(i)>=0&&window.AO_GLB_LOAD){window.AO_GLB_LOAD('c8r');return;}}catch(e){}if(n++<20)setTimeout(pre,1500);})();
+})();
 </script>
 <style id="garageV7css">
 /* ===== GARAGEM V7 · minimalista · grafite + dourado (sem azul) ===== */
