@@ -2731,23 +2731,29 @@ audioTick=function(){if(!AC)return;
  * banco ON/OFF segue o acelerador, queda rápida de carga nas trocas de marcha, filtro passa-baixa suave fora do acelerador.
  * NÃO há turbo/BOV: as gravações não contêm esses sons (verificado por análise espectral), então nada sintético é tocado.
  * Física, velocidade, controles e os demais carros não são tocados: só lê rpm/speed/k.gas e só atua quando o carro é o R34. */
-const R34ENG=(function(){
+let R34PCM=null,R34MAP=null,R34FAIL=0;
+function mkR34(AC,mg){
  let ctx=null,bufs=null,gl=null,mix=null,lp=null,out=null,srcs=null,map=null,loading=0,failed=0;
  let lastT=0,rS=.3,thS=0,liftT=0,lastR=.3,offAt=0,fS=33,prevG=null,gains=null,vis=1,dbg={};
  const LAYERS=['idle','on45','on60','on78','on97','on113','on127','on138','off90','off110','off130'];
  let ON=[],OFF=[],F=[];
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
  function rpmToF(r){return r<.3?29+(clamp(r,.12,.3)-.12)/.18*4:33+(r-.3)/.7*108;}   /* f0 de disparo (Hz): 33 = marcha lenta · 141 = topo */
- function level(f){return .45+.55*Math.pow(clamp((f-33)/108,0,1),.7);}                 /* loops estão normalizados; devolve a dinâmica natural */
+ const GAIN=.78;
+ function level(f){return .5+.5*Math.pow(clamp((f-33)/108,0,1),.7);}                 /* loops estão normalizados; devolve a dinâmica natural */
  function prepare(){
   if(failed||bufs&&ctx===AC)return bufs&&ctx===AC;
   if(loading)return false; loading=1;
   try{
-   const jm=document.getElementById('r34-engine-map'),jp=document.getElementById('r34-engine-pcm');
-   if(!jm||!jp)throw 0;
-   map=JSON.parse(jm.textContent);const bin=atob(jp.textContent.replace(/\s+/g,''));
-   const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-   const pcm=new Int16Array(u8.buffer,0,u8.length>>1);
+   if(R34FAIL)throw 0;
+   if(!R34PCM){
+    const jm=document.getElementById('r34-engine-map'),jp=document.getElementById('r34-engine-pcm');
+    if(!jm||!jp){R34FAIL=1;throw 0;}
+    R34MAP=JSON.parse(jm.textContent);const bin=atob(jp.textContent.replace(/\s+/g,''));
+    const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    R34PCM=new Int16Array(u8.buffer,0,u8.length>>1);
+   }
+   map=R34MAP;const pcm=R34PCM;
    bufs=[];F=[];
    map.layers.forEach((L,i)=>{const b=AC.createBuffer(1,L.len,map.sr),d=b.getChannelData(0);for(let j=0;j<L.len;j++)d[j]=pcm[L.off+j]/32768;bufs.push(b);F.push(L.f0);});
    const idx=n=>map.layers.findIndex(L=>L.name===n);
@@ -2756,7 +2762,13 @@ const R34ENG=(function(){
    /* desaceleração: loops reais de decel (≥90 Hz) + camadas em carga mais baixas, atenuadas (freio-motor) */
    OFF=[mk('idle',1),mk('on45',.6),mk('on60',.6),mk('on78',.62),mk('off90',1),mk('off110',1),mk('off130',1)].filter(o=>o.i>=0).sort((a,b)=>a.f-b.f);
    ctx=AC;mix=AC.createGain();lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=12000;lp.Q.value=.5;out=AC.createGain();out.gain.value=0;
-   mix.connect(lp);lp.connect(out);out.connect(mg);
+   /* corpo e presença: grave (+5 dB @130 Hz) e ataque do escape (+3 dB @2,4 kHz); saturação leve em paralelo; compressor segura os picos */
+   const ls=AC.createBiquadFilter();ls.type='lowshelf';ls.frequency.value=130;ls.gain.value=5;
+   const pk=AC.createBiquadFilter();pk.type='peaking';pk.frequency.value=2400;pk.Q.value=.8;pk.gain.value=3;
+   const sh=AC.createWaveShaper(),cv=new Float32Array(2049);for(let i=0;i<2049;i++){const x=i/1024-1;cv[i]=Math.tanh(2.4*x)/Math.tanh(2.4);}sh.curve=cv;sh.oversample='2x';
+   const wet=AC.createGain();wet.gain.value=.28;
+   const cp=AC.createDynamicsCompressor();cp.threshold.value=-20;cp.knee.value=14;cp.ratio.value=3.5;cp.attack.value=.006;cp.release.value=.18;
+   mix.connect(ls);ls.connect(pk);pk.connect(lp);lp.connect(cp);lp.connect(sh);sh.connect(wet);wet.connect(cp);cp.connect(out);out.connect(mg);
    gl=bufs.map(()=>{const g=AC.createGain();g.gain.value=0;g.connect(mix);return g;});
    prevG=new Float32Array(bufs.length);gains=new Float32Array(bufs.length);
    loading=0;return true;
@@ -2799,15 +2811,16 @@ const R34ENG=(function(){
    prevG[i]=g;
   }
   lp.frequency.setTargetAtTime(5200+7200*thS,t,.08);
-  out.gain.setTargetAtTime(.5*level(f)*(.7+.3*thS),t,.06);
+  out.gain.setTargetAtTime(GAIN*level(f)*(.78+.22*thS),t,.06);
   dbg={f:f,rS:rS,thS:thS,active:1};
  }
  document.addEventListener('visibilitychange',()=>{vis=!document.hidden;if(!vis&&out&&AC)out.gain.setTargetAtTime(0,AC.currentTime,.05);});
- return{prepare,tick,
+ return{ac:AC,prepare,tick,
   ready:()=>!!bufs&&ctx===AC,
   state:()=>({ready:!!bufs,failed,f:fS,rpm:rS,thr:thS,srcs:!!srcs,layers:bufs?LAYERS.map((n,i)=>({n:map.layers[i].name,g:+(prevG[i]||0).toFixed(3),rate:srcs?+srcs[i].playbackRate.value.toFixed(3):0})):[]})};
-})();
-window.__R34SND=R34ENG;
+}
+let R34ENG=null;const r34Eng=()=>{if(!AC)return null;if(!R34ENG||R34ENG.ac!==AC){R34ENG=mkR34(AC,mg);window.__R34SND=R34ENG;}return R34ENG;};
+window.__mkR34=mkR34;
 const isR34=i=>{const c=CARS[i];return !!c&&c.glb==='r34';};
 let R34IN=false,R34ACT=false;
 {const _b=burst,_ep=exhaustPop,_sh=shiftSnd;
@@ -2817,16 +2830,17 @@ let R34IN=false,R34ACT=false;
 {const _at=audioTick;
  audioTick=function(){
   if(!AC){_at();return;}
-  const gs=GSND&&!running,sel=isR34(S.sel);
+  const gs=GSND&&!running,r34=isR34(gs?view:S.sel),E=r34?r34Eng():(R34ENG&&R34ENG.ac===AC?R34ENG:null),panel=!!window.EOPEN&&gs;
   let use=false;
-  if(sel&&!gs&&!window.EOPEN)use=R34ENG.ready()||(R34ENG.prepare()&&true);
-  R34ACT=use;R34IN=use;
+  if(r34&&!panel)use=E.ready()||E.prepare();
+  const sil=use||(r34&&panel);     /* painel ACELERAR tem áudio próprio (ver r34Panel): só silencia o sintético aqui */
+  R34ACT=sil;R34IN=sil;
   _at();R34IN=false;
-  if(use){
+  if(sil){
    const t=AC.currentTime;
-   [eg,ewg,lg,twg,AC._engineNoise].forEach(n=>{if(n&&n.gain){n.gain.cancelScheduledValues(t);n.gain.setTargetAtTime(0,t,.04);}});   /* silencia o motor sintético */
-   R34ENG.tick(running&&!muted,k.gas?1:0,rpm);
-  }else R34ENG.tick(false,0,0);
+   [eg,ewg,lg,twg,AC._engineNoise].forEach(n=>{if(n&&n.gain){n.gain.cancelScheduledValues(t);n.gain.setTargetAtTime(0,t,.04);}});
+  }
+  if(use)E.tick((running||gs)&&!muted,gs?1:(k.gas?1:0),gs?gRev:rpm);else if(E)E.tick(false,0,0);
  };}
 /* celular: libera/retoma o áudio no primeiro toque e ao voltar para a aba */
 ['pointerdown','touchstart','touchend','keydown','click'].forEach(ev=>addEventListener(ev,()=>{if(AC&&AC.state!=='running'&&AC.state!=='closed'){try{AC.resume();}catch(e){}}},{passive:true,capture:true}));
@@ -6492,7 +6506,21 @@ function aUpd(){if(!A)return;const c=A.c,t=c.currentTime,car=window.GCAR||{n:'x'
  const idle=1-Math.min(1,rev*4);A.lf.frequency.setTargetAtTime(f/(cy/2)/2,t,.05);A.lg.gain.setTargetAtTime(.22*idle,t,.1);
  A.nt.gain.setTargetAtTime(.015+.05*thr*(.3+rev),t,.08);
  A.mg.gain.setTargetAtTime(on?(sh>0?.05:.34*vol*(.5+.32*thr+.18*rev)):0,t,sh>0?.02:.06);
- if(gear!==lastG&&lastG){burst(.22,.05);}lastG=gear;if(lastTh>.5&&thr<.3&&rev>.5&&(h%2)){burst(.3,.07);}lastTh=thr;}
+ if(gear!==lastG&&lastG){burst(.22,.05);}lastG=gear;if(lastTh>.5&&thr<.3&&rev>.5&&(h%2)){burst(.3,.07);}lastTh=thr;r34Panel();}
+/* R34 (modelo glb 'r34'): usa o motor real (loops) no AudioContext do painel e silencia o sintético; demais carros inalterados */
+let RP=null;
+function r34Panel(){
+ const car=window.GCAR||{};
+ if(car.glb!=='r34'||!window.__mkR34){if(RP&&RP.ac===A.c)RP.tick(false,0,0);return;}
+ if(!RP||RP.ac!==A.c)RP=window.__mkR34(A.c,A.mg);
+ if(!RP.ready()&&!RP.prepare())return;            /* sem dados -> fica o sintético antigo */
+ const c=A.c,t=c.currentTime,vol=parseFloat(($('vol')||{value:.7}).value);
+ A.os.forEach(x=>{x.g.gain.value=0;});
+ [A.nt,A.nbst,A.lg].forEach(n=>{n.gain.cancelScheduledValues(t);n.gain.value=0;});
+ A.mg.gain.cancelScheduledValues(t);A.mg.gain.setTargetAtTime(on?1.15*vol:0,t,.06);
+ RP.tick(!!on,(hold&&sh<=0)?1:0,rpm);
+ window.__R34P=()=>Object.assign(RP.state(),{osG:A.os.reduce((s,x)=>s+x.g.gain.value,0),mg:A.mg.gain.value});
+}
 /* ---- painel ---- */
 function ui(hp,pw){const k=Math.round(rpm*9000),s=k+'|'+pw+'|'+gear+'|'+Math.round(thr*100);if(s===sig)return;sig=s;
  RC.setAttribute('stroke-dasharray',(169.6*Math.min(1,rpm)).toFixed(1)+' 226.2');$('engRv').textContent=(k/1000).toFixed(3);$('engCv').textContent=pw;$('engGv').textContent=gear;
