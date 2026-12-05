@@ -6325,6 +6325,8 @@ function refreshBtn(){let ok=false;try{const m=window.__ao2&&window.__ao2.state&
 setInterval(refreshBtn,1500);
 })();
 
+/* ponte para o script de pausa (fora deste escopo) */
+try{window.__AOZ={get running(){return running},set running(v){running=v},get paused(){return paused},set paused(v){paused=v},get mode(){return mode},set mode(v){mode=v},get fin(){return fin},set fin(v){fin=v},get inGar(){return inGar},set inGar(v){inGar=v},get last(){return last},set last(v){last=v},get camD(){return camD},set camD(v){camD=v},get camMode(){return camMode},set camMode(v){camMode=v},get camReady(){return camReady},set camReady(v){camReady=v},get vol(){return vol},set vol(v){vol=v},get muted(){return muted},set muted(v){muted=v},get trans(){return trans},set trans(v){trans=v},get CUR(){return CUR},set CUR(v){CUR=v},get S(){return S},set S(v){S=v},get showMenu(){return showMenu},set showMenu(v){showMenu=v},releaseAll:function(){return releaseAll.apply(this,arguments)},startRace:function(){return startRace.apply(this,arguments)},startMode:function(){return startMode.apply(this,arguments)}};}catch(e){console.error('AOZ',e);}
 })(); /* fecha o escopo principal */
 </script>
 <script>
@@ -9520,19 +9522,19 @@ body #hb.pzPress,body #hb:active{transform:translateX(-50%) scale(.84)!important
 <script id="pauseV9js">
 (function(){
 'use strict';
-var AOP=window.AOP,B=document.body,$=function(i){return document.getElementById(i);};
+var Z=window.__AOZ,AOP=window.AOP,B=document.body,$=function(i){return document.getElementById(i);};
 var isOpen=false,lock=0,view='main',tab='hud',confirmFn=null;
 var TABS=[['hud','HUD'],['som','SOM'],['gfx','GRÁFICOS'],['ctl','CONTROLES'],['jog','JOGABILIDADE'],['cam','CÂMERA']];
 var CN=['TERCEIRA','DISTANTE','CAPÔ','INTERIOR'];
 var online=function(){try{return !!(window.AO_MPRACE&&window.AO_MPRACE());}catch(e){return false;}};
-var inMatch=function(){return running&&(mode==='race'||mode==='free')&&!fin&&!inGar;};
+var inMatch=function(){return Z.running&&(Z.mode==='race'||Z.mode==='free')&&!Z.fin&&!Z.inGar;};
 
 /* ---------- aplicação de ajustes ---------- */
 function applyBus(){try{if(engBus)engBus.gain.value=AOP.eng;if(sfxG)sfxG.gain.value=AOP.sfx;}catch(e){}}
 function bootApply(){
-  try{vol=AOP.vol;var v=$('vol');if(v)v.value=AOP.vol;}catch(e){}
-  try{camD=AOP.camD;['cdist','camZoom'].forEach(function(i){var e=$(i);if(e)e.value=camD;});}catch(e){}
-  try{var q=AOP.camModes;if(!q[camMode]){camMode=q.indexOf(1);camReady=false;$('cam').textContent=CN[camMode];}}catch(e){}
+  try{Z.vol=AOP.vol;var v=$('vol');if(v)v.value=AOP.vol;}catch(e){}
+  try{Z.camD=AOP.camD;['cdist','camZoom'].forEach(function(i){var e=$(i);if(e)e.value=Z.camD;});}catch(e){}
+  try{var q=AOP.camModes;if(!q[Z.camMode]){Z.camMode=q.indexOf(1);Z.camReady=false;$('cam').textContent=CN[Z.camMode];}}catch(e){}
 }
 var _vb=navigator.vibrate&&navigator.vibrate.bind(navigator);
 if(_vb){try{navigator.vibrate=function(p){return AOP.vib?_vb(p):false;};}catch(e){}}
@@ -9554,12 +9556,12 @@ function setView(v){view=v;R.classList.toggle('set',v==='set');if(v==='set')rend
 function open(t){
   if(isOpen||performance.now()<lock||!inMatch())return false;
   isOpen=true;lock=performance.now()+350;
-  try{releaseAll();}catch(e){}
-  running=false;paused=true;
+  try{Z.releaseAll();}catch(e){}
+  Z.running=false;Z.paused=true;
   var g=$('gfp');if(g)g.style.display='none';
   B.classList.add('aoPaused');
   var on=online(),arena=!!window.__aoArenaOn,rs=$('pzR');
-  $('pzS').textContent=on?'ONLINE · a corrida continua para os outros pilotos':mode==='free'?'MUNDO ABERTO':'CORRIDA'+((typeof CUR!=='undefined'&&CUR&&CUR.name)?' · '+CUR.name:'');
+  $('pzS').textContent=on?'ONLINE · a corrida continua para os outros pilotos':Z.mode==='free'?'MUNDO ABERTO':'CORRIDA'+((typeof Z.CUR!=='undefined'&&Z.CUR&&Z.CUR.name)?' · '+Z.CUR.name:'');
   rs.disabled=on||arena;rs.title=on?'Indisponível em partidas online':arena?'Indisponível nesta arena':'';
   R.classList.add('on');
   if(t){tab=t;setView('set');}else setView('main');
@@ -9567,18 +9569,18 @@ function open(t){
 }
 function closeUI(){isOpen=false;lock=performance.now()+350;B.classList.remove('aoPaused');R.classList.remove('on','set');$('pzC').classList.remove('on');view='main';confirmFn=null;}
 function resume(){
-  if(!isOpen)return;closeUI();paused=false;running=true;last=performance.now();
-  try{releaseAll();}catch(e){}
+  if(!isOpen)return;closeUI();Z.paused=false;Z.running=true;Z.last=performance.now();
+  try{Z.releaseAll();}catch(e){}
   var h=$('hb');if(h)h.style.display='block';
 }
 function restart(){
-  if(online()||window.__aoArenaOn)return;closeUI();paused=false;
+  if(online()||window.__aoArenaOn)return;closeUI();Z.paused=false;
   try{
-    if(mode==='race'){if(typeof CUR!=='undefined'&&CUR&&CUR.id&&!window.__rkRun)startRace(CUR.id,1);else startMode('race');}
-    else startMode('free');
-  }catch(e){console.warn('restart',e);running=true;last=performance.now();}
+    if(Z.mode==='race'){if(typeof Z.CUR!=='undefined'&&Z.CUR&&Z.CUR.id&&!window.__rkRun)Z.startRace(Z.CUR.id,1);else Z.startMode('race');}
+    else Z.startMode('free');
+  }catch(e){console.warn('restart',e);Z.running=true;Z.last=performance.now();}
 }
-function exitMenu(){closeUI();paused=false;try{showMenu();}catch(e){console.warn('exit',e);}}
+function exitMenu(){closeUI();Z.paused=false;try{Z.showMenu();}catch(e){console.warn('exit',e);}}
 
 /* ---------- construtores de controles ---------- */
 function mk(t,c,h){var d=document.createElement(t);if(c)d.className=c;if(h)d.innerHTML=h;return d;}
@@ -9635,7 +9637,7 @@ function fire(e){e.dispatchEvent(new Event('input',{bubbles:true}));}
 function testEngine(){try{initAudio();if(!AC||!engBus)return;var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(190,t+.6);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.09,t+.1);g.gain.linearRampToValueAtTime(.001,t+.7);o.connect(g);g.connect(engBus);o.start(t);o.stop(t+.75);}catch(e){}}
 function somTab(f){
   var v=$('vol'),mv=$('viceMV'),U=window.AOAUD;
-  f.appendChild(tog('Som ligado',function(){return !muted;},function(on){if(muted===on)$('snd').click();}));
+  f.appendChild(tog('Som ligado',function(){return !Z.muted;},function(on){if(Z.muted===on)$('snd').click();}));
   f.appendChild(sld('Volume geral',0,1,.05,function(){return +v.value;},function(x){v.value=x;fire(v);AOP.vol=x;}));
   f.appendChild(sld('Música do menu',0,1,.05,function(){return mv?+mv.value:+(localStorage.getItem('ao_vice_mv')||.35);},function(x){if(mv){mv.value=x;fire(mv);}else{try{localStorage.setItem('ao_vice_mv',x);}catch(e){}}}));
   f.appendChild(sld('Som do motor',0,1.5,.05,function(){return AOP.eng;},function(x){AOP.eng=x;applyBus();},null,testEngine));
@@ -9676,8 +9678,8 @@ function ctlTab(f){
 /* ---------- JOGABILIDADE ---------- */
 function jogTab(f){
   f.appendChild(seg('Assistência de direção',['Desligada','Média','Alta'],function(){return AOP.assist;},function(v){AOP.assist=v;AOP.save();}));
-  f.appendChild(seg('Câmbio',['Automático','Manual'],function(){return trans?1:0;},function(v){if((trans?1:0)!==v)$('trb').click();}));
-  f.appendChild(tog('Alerta de troca de marcha',function(){return S.sal!==0;},function(on){if((S.sal!==0)!==on)$('sal').click();}));
+  f.appendChild(seg('Câmbio',['Automático','Manual'],function(){return Z.trans?1:0;},function(v){if((Z.trans?1:0)!==v)$('trb').click();}));
+  f.appendChild(tog('Alerta de troca de marcha',function(){return Z.S.sal!==0;},function(on){if((Z.S.sal!==0)!==on)$('sal').click();}));
   f.appendChild(sld('Tremor da câmera',0,1.5,.1,function(){return AOP.shk;},function(x){AOP.shk=x;},function(x){return x===0?'Off':Math.round(x*100)+'%';}));
   f.appendChild(tog('Pausar ao sair do app/aba',function(){return !!AOP.auto;},function(on){AOP.auto=on?1:0;AOP.save();}));
   f.appendChild(note('A assistência reduz a sensibilidade da direção em alta velocidade para dar mais estabilidade.'));
@@ -9685,14 +9687,14 @@ function jogTab(f){
 
 /* ---------- CÂMERA ---------- */
 function camTab(f){
-  f.appendChild(seg('Câmera atual',CN,function(){return camMode;},function(v){if(!AOP.camModes[v])return;camMode=v;camReady=false;$('cam').textContent=CN[v];}));
+  f.appendChild(seg('Câmera atual',CN,function(){return Z.camMode;},function(v){if(!AOP.camModes[v])return;Z.camMode=v;Z.camReady=false;$('cam').textContent=CN[v];}));
   f.appendChild(sec('Modos disponíveis ao trocar a câmera'));
   CN.forEach(function(n,i){f.appendChild(tog(n,function(){return !!AOP.camModes[i];},function(on){
     var cnt=AOP.camModes.filter(Boolean).length;if(!on&&cnt<=1)return;
     AOP.camModes[i]=on?1:0;
-    if(!on&&camMode===i){camMode=AOP.camModes.indexOf(1);camReady=false;$('cam').textContent=CN[camMode];}
+    if(!on&&Z.camMode===i){Z.camMode=AOP.camModes.indexOf(1);Z.camReady=false;$('cam').textContent=CN[Z.camMode];}
     AOP.save();}));});
-  f.appendChild(sld('Distância da câmera',.75,1.7,.05,function(){return camD;},function(x){camD=x;AOP.camD=x;['cdist','camZoom'].forEach(function(i){var e=$(i);if(e)e.value=x;});}));
+  f.appendChild(sld('Distância da câmera',.75,1.7,.05,function(){return Z.camD;},function(x){Z.camD=x;AOP.camD=x;['cdist','camZoom'].forEach(function(i){var e=$(i);if(e)e.value=x;});}));
   f.appendChild(sld('Sensibilidade da câmera',.4,2,.05,function(){return AOP.camS;},function(x){AOP.camS=x;}));
 }
 
@@ -9706,13 +9708,13 @@ function render(keep){
 /* ---------- restaurar padrões ---------- */
 function resetAll(){
   var d=AOP.DEF();for(var k in d)AOP[k]=d[k];AOP.save();applyBus();
-  try{vol=d.vol;var v=$('vol');v.value=d.vol;fire(v);}catch(e){}
-  try{camD=1;['cdist','camZoom'].forEach(function(i){var e=$(i);if(e)e.value=1;});}catch(e){}
+  try{Z.vol=d.vol;var v=$('vol');v.value=d.vol;fire(v);}catch(e){}
+  try{Z.camD=1;['cdist','camZoom'].forEach(function(i){var e=$(i);if(e)e.value=1;});}catch(e){}
   var mv=$('viceMV');if(mv){mv.value=.35;fire(mv);}else{try{localStorage.setItem('ao_vice_mv',.35);}catch(e){}}
   var U=window.AOAUD;if(U){U.P.ui=1;U.P.cd=1;U.P.mus=1;U.P.sfx=.7;U.P.musv=.35;U.save();var b=U.bus();if(b)b.gain.value=.7;}
   if(window.AOGFX)AOGFX.click({id:'gfr'});
   resetHud();
-  try{if(muted)$('snd').click();if(trans)$('trb').click();if(S.sal===0)$('sal').click();}catch(e){}
+  try{if(Z.muted)$('snd').click();if(Z.trans)$('trb').click();if(Z.S.sal===0)$('sal').click();}catch(e){}
   render(true);
 }
 
@@ -9736,8 +9738,8 @@ hb.onclick=function(){if(isOpen)resume();else open();};
 hb.addEventListener('pointerdown',function(){hb.classList.add('pzPress');setTimeout(function(){hb.classList.remove('pzPress');},180);});
 [].forEach.call(document.querySelectorAll('#hq button'),function(b){if(/GR[ÁA]FICOS/i.test(b.textContent))b.onclick=function(e){if(e)e.preventDefault();open('gfx');};});
 
-var _sm=showMenu;
-showMenu=function(keep){
+var _sm=Z.showMenu;
+Z.showMenu=function(keep){
   if(keep===true&&(isOpen||inMatch())){open();return;}
   return _sm.apply(this,arguments);
 };
