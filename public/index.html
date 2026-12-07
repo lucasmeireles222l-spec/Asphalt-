@@ -5246,7 +5246,7 @@ window.AO_MP_INIT = function (G) {
     const nm = id => id === M.slot ? (M.me ? M.me.name : 'Você') : (R.cars[id] ? R.cars[id].name : '#' + id);
     box.style.display = 'block'; box.innerHTML = ord.map(e => '<div class="' + (e.slot === M.slot ? 'me' : '') + '"><b>' + e.rk + '</b> ' + esc(nm(e.slot)) + (window.AO_BADGE ? AO_BADGE.forName(nm(e.slot)) : '') + ((e.fl & 8) ? ' ⛔' : (e.fl & 16) ? ' 🏁' : '') + '</div>').join('');
   }
-  function tick(dt, now) {
+  function raceTick(dt, now) {
     const R = M.race; if (!R || R.spec) { if (R && R.spec && M.view === 'spec' && now - (R.lastHud || 0) > 300) { R.lastHud = now; render(); } return; }
     if (!R.started) return;
     if (now - R.lastSend >= 100 && !R.srvFin && !R.over && N.ready && !R.bots) {
@@ -5547,7 +5547,105 @@ window.AO_MP_INIT = function (G) {
     gg.parentNode.insertBefore(b, gg);
   })();
 
-  return { tick, onFinish: onFinishHook, onMenu: onMenuHook, friends: FRI, _dbg: { M, N, open, connect } };
+  /* ===== [CIDADE ONLINE] presença em tempo real (Supabase Realtime): mostra os outros jogadores no mundo aberto =====
+     Só roda no mundo aberto em modo ONLINE com conta logada. Canal público 'city-online': broadcast de posição (10x/s) + presence (lista/nomes). */
+  const C = { ch: null, cl: null, ready: false, peers: {}, last: 0, me: null, pill: null, list: null, err: '', open: false, gen: 0 };
+  const cityMe = () => { try { const s = window.__ao2 && window.__ao2.state && window.__ao2.state(); const m = s && s.me; return m && m.id ? { id: String(m.id), name: String(m.username || m.name || 'Piloto').slice(0, 20) } : null; } catch (e) { return null; } };
+  const cityActive = () => st.mode === 'free' && st.running && window.__aoCityMode === 'online' && !window.__aoArenaOn && !window.__aoDOn;
+  function cityPill() {
+    if (C.pill) return C.pill;
+    const s = document.createElement('style');
+    s.textContent = '#aoCityP{position:fixed;z-index:30;left:calc(env(safe-area-inset-left,0px) + 16px);top:calc(env(safe-area-inset-top,0px) + 86px);display:none;font:800 12px system-ui,sans-serif;color:#fff;pointer-events:auto}#aoCityP b{display:inline-block;padding:7px 12px;border-radius:999px;background:rgba(10,12,24,.62);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(6px)}#aoCityP i{font-style:normal;display:block;margin-top:6px;padding:8px 12px;border-radius:12px;background:rgba(10,12,24,.82);max-width:70vw;line-height:1.6;font-weight:700}';
+    document.head.appendChild(s);
+    const p = document.createElement('div'); p.id = 'aoCityP'; p.innerHTML = '<b>🌐 ONLINE</b><i style="display:none"></i>';
+    ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown'].forEach(ev => p.addEventListener(ev, e => e.stopPropagation()));
+    p.addEventListener('click', () => { C.open = !C.open; cityRender(); });
+    document.body.appendChild(p); C.pill = p; C.list = p.querySelector('i'); return p;
+  }
+  function cityRender() {
+    const p = cityPill(); p.style.display = C.ch ? 'block' : 'none'; if (!C.ch) return;
+    const names = Object.keys(C.peers).map(id => C.peers[id].name).sort();
+    const n = names.length + 1;
+    p.querySelector('b').textContent = C.err ? '🌐 reconectando…' : (C.ready ? '🌐 ' + n + ' ONLINE' : '🌐 conectando…');
+    C.list.style.display = C.open ? 'block' : 'none';
+    if (C.open) C.list.innerHTML = [(C.me ? esc(C.me.name) + ' (você)' : 'você')].concat(names.map(esc)).join('<br>');
+  }
+  function cityMakePeer(id, name, c) {
+    c = c || {};
+    const idx = c.ex && G.CIDX[c.ex] != null ? G.CIDX[c.ex] : (c.i | 0), spec = CARS[idx] || CARS[0];
+    const mesh = G.makeCar(parseInt(String(c.c || '#e01e2b').slice(1), 16), spec, { rim: c.r | 0, spoil: c.s | 0, hi: 0, fin: c.f | 0, kit: c.k | 0, neon: c.nn == null ? 1 : c.nn, sk: c.sk | 0, ho: c.ho | 0, ex: c.xe | 0, dc: c.dc | 0, ht: c.ht | 0 });
+    try { if (window.AOVS && c.vs) window.AOVS.decorate(mesh, spec, c.vs); } catch (e) { }
+    mesh.rotation.order = 'YXZ'; mesh.visible = false; G.scene.add(mesh);
+    try {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
+      x.font = 'bold 30px system-ui,sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 8, 256, 48); x.fillStyle = '#fff'; x.fillText((window.AO_BADGE ? AO_BADGE.emoji(name) : '') + String(name).slice(0, 12), 128, 43);
+      const sp = new G.THREE.Sprite(new G.THREE.SpriteMaterial({ map: new G.THREE.CanvasTexture(cv), depthWrite: false, fog: false })); sp.scale.set(5, 1.25, 1); sp.position.set(0, 2.4, 0); mesh.add(sp);
+    } catch (e) { }
+    return { id, name, car: c, mesh, t: null, seen: 0, init: false };
+  }
+  function cityDropPeer(id) { const q = C.peers[id]; if (!q) return; try { G.scene.remove(q.mesh); disposeMesh(q.mesh); } catch (e) { } delete C.peers[id]; }
+  function cityPresence() {
+    if (!C.ch) return;
+    const ps = C.ch.presenceState(), seen = {};
+    for (const key in ps) { const arr = ps[key] || []; const m = arr[arr.length - 1]; if (!m || !m.id || m.id === (C.me && C.me.id)) continue; seen[m.id] = 1;
+      const q = C.peers[m.id]; if (!q) C.peers[m.id] = cityMakePeer(m.id, m.name || 'Piloto', m.car); else if (JSON.stringify(q.car) !== JSON.stringify(m.car || {})) { const old = q.t, vis = q.mesh.visible; cityDropPeer(m.id); const nq = C.peers[m.id] = cityMakePeer(m.id, m.name || 'Piloto', m.car); nq.t = old; nq.seen = q.seen; nq.init = false; nq.mesh.visible = vis; } }
+    for (const id in C.peers) if (!seen[id]) cityDropPeer(id);
+    cityRender();
+  }
+  function cityJoin() {
+    const me = cityMe(); if (!me || C.ch) return;
+    if (!window.supabase || !CFG.SUPABASE_URL) return;
+    C.me = me; C.ready = false; C.err = ''; const gen = ++C.gen;
+    try {
+      C.cl = C.cl || window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false }, realtime: { params: { eventsPerSecond: 20 } } });
+      const ch = C.cl.channel('city-online', { config: { broadcast: { self: false, ack: false }, presence: { key: me.id } } });
+      ch.on('presence', { event: 'sync' }, () => { if (gen === C.gen) cityPresence(); });
+      ch.on('broadcast', { event: 'p' }, ev => {
+        if (gen !== C.gen) return; const d = ev && ev.payload; if (!d || !d.id || d.id === me.id) return;
+        let q = C.peers[d.id]; if (!q) return; /* o carro só nasce quando o jogador aparece na lista (presence) */
+        q.t = { x: +d.x || 0, y: +d.y || 0, z: +d.z || 0, ry: +d.ry || 0, rx: +d.rx || 0, rz: +d.rz || 0, sp: +d.sp || 0 }; q.seen = Date.now();
+      });
+      ch.subscribe(status => {
+        if (gen !== C.gen) return;
+        if (status === 'SUBSCRIBED') { C.ready = true; C.err = ''; try { ch.track({ id: me.id, name: me.name, car: carPayload() }); } catch (e) { } }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { C.ready = false; C.err = status; }
+        cityRender();
+      });
+      C.ch = ch; cityRender();
+    } catch (e) { console.error('CITY', e); C.ch = null; }
+  }
+  function cityLeave() {
+    C.gen++; const ch = C.ch; C.ch = null; C.ready = false; C.err = ''; C.open = false;
+    for (const id in C.peers) cityDropPeer(id);
+    try { if (ch && C.cl) { ch.untrack && ch.untrack(); C.cl.removeChannel(ch); } } catch (e) { }
+    if (C.pill) C.pill.style.display = 'none';
+  }
+  function cityTick(dt, now) {
+    const act = cityActive() && !!cityMe();
+    if (act && !C.ch) cityJoin();
+    if (!act) { if (C.ch) cityLeave(); return; }
+    if (!C.ch) return;
+    const pl = G.player();
+    if (C.ready && pl && now - C.last >= 100) {
+      C.last = now; const r = v => Math.round(v * 100) / 100;
+      try { C.ch.send({ type: 'broadcast', event: 'p', payload: { id: C.me.id, x: r(pl.position.x), y: r(pl.position.y), z: r(pl.position.z), ry: r(pl.rotation.y), rx: r(pl.rotation.x), rz: r(pl.rotation.z), sp: r(st.speed) } }); } catch (e) { }
+    }
+    const k1 = 1 - Math.exp(-dt * 10), t0 = Date.now();
+    for (const id in C.peers) {
+      const q = C.peers[id], m = q.mesh, t = q.t;
+      if (!t || t0 - q.seen > 5000) { m.visible = false; continue; }
+      if (!q.init || Math.abs(t.x - m.position.x) + Math.abs(t.z - m.position.z) > 80) { m.position.set(t.x, t.y, t.z); m.rotation.set(t.rx, t.ry, t.rz); q.init = true; }
+      else {
+        m.position.x += (t.x - m.position.x) * k1; m.position.y += (t.y - m.position.y) * k1; m.position.z += (t.z - m.position.z) * k1;
+        let d = t.ry - m.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); m.rotation.y += d * k1;
+        m.rotation.x += (t.rx - m.rotation.x) * k1; m.rotation.z += (t.rz - m.rotation.z) * k1;
+      }
+      m.visible = true; try { G.spinCar(m, t.sp, dt); } catch (e) { }
+    }
+  }
+  function tick(dt, now) { try { cityTick(dt, now); } catch (e) { console.error('CITY', e); } return raceTick(dt, now); }
+  const onMenuCity = keep => { try { cityLeave(); } catch (e) { } return onMenuHook(keep); };
+  return { tick, onFinish: onFinishHook, onMenu: onMenuCity, friends: FRI, _dbg: { M, N, open, connect } };
 };
 
 /* ===== MULTIPLAYER ONLINE — cola com o jogo (camada aditiva; modo offline intocado) ===== */
