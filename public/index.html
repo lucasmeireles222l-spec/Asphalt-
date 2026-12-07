@@ -6668,7 +6668,7 @@ el.innerHTML='<h2>ESCOLHA O <b>MODO</b></h2><div class="sub">Cada modo tem carte
 document.body.appendChild(el);
 const stp=e=>e.stopPropagation();['touchstart','touchmove','touchend','pointerdown','pointerup','mousedown','click'].forEach(ev=>el.addEventListener(ev,stp));
 let cb=null;const hide=()=>{el.style.display='none';cb=null;};
-const onl=()=>!!window.__aoOnlineReady;
+window.__aoOnlineReady=true;const onl=()=>!!window.__aoOnlineReady;
 document.getElementById('aoMsB').onclick=hide;
 document.getElementById('aoMsS').onclick=()=>{const f=cb;window.__aoCityMode='story';hide();f&&f();};
 document.getElementById('aoMsO').onclick=()=>{if(!onl()){const b=document.getElementById('aoMsOb');b.textContent='SERVIDOR ONLINE AINDA NÃO ATIVADO';return;}const f=cb;window.__aoCityMode='online';hide();f&&f();};
