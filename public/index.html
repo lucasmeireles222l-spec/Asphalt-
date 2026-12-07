@@ -3199,7 +3199,7 @@ function drawGPS(){mm2.style.display='block';const c=m2x,cc=CIR[RC().cir],Pp=cc.
 const rivals=[0,1,2].map(i=>{const m=makeCar([0x2f6fff,0xf5c400,0x22c55e][i],CARS[(i*3+2)%10],{rim:i+1,spoil:2,hi:1});m.visible=false;scene.add(m);return {m,sp:0,b0:50+i*3,base:50+i*3};});
 function showMenu(keep){document.body.classList.remove('results');BEND.set(0,0);hideMaps();paused=keep===true;if(!paused){rivals.forEach(r=>{r.m.visible=false;});PL.forEach(p=>{p.m.visible=false;});lineG.visible=false;polOn=false;}releaseAll();running=false;$('hb').style.display='none';document.body.classList.remove('racing');msgEl.textContent='';
   $('res').style.display='none';$('rsel').style.display='none';$('menu').style.display='flex';$('ov').style.display='flex';
-  $('mi').innerHTML='<span class="lbl">Seu carro</span><br><b style="font-size:20px">'+CARS[S.sel].n+'</b><br><span style="color:#7dffb0;font-weight:700">$ '+fmt(Math.floor(S.money))+'</span><br><span class="lbl">'+S.stats.wins+' vitórias · '+S.stats.races+' corridas</span><br><b style="color:'+rkShow()[2]+'">'+(isAdminAcc()?'':rkShow()[3]+' ')+rkShow()[1]+'</b> · Nível '+lvl()+'<div class="bar" style="margin:4px 0 0"><i style="width:'+xpPct()+'%;background:#22d3ee"></i></div><span class="lbl">'+xpInfo()+'</span>';$('rs').style.display=paused?'block':'none';save();}
+  const _mi=$('mi');if(_mi)_mi.innerHTML='<span class="lbl">Seu carro</span><br><b style="font-size:20px">'+CARS[S.sel].n+'</b><br><span style="color:#7dffb0;font-weight:700">$ '+fmt(Math.floor(S.money))+'</span><br><span class="lbl">'+S.stats.wins+' vitórias · '+S.stats.races+' corridas</span><br><b style="color:'+rkShow()[2]+'">'+(isAdminAcc()?'':rkShow()[3]+' ')+rkShow()[1]+'</b> · Nível '+lvl()+'<div class="bar" style="margin:4px 0 0"><i style="width:'+xpPct()+'%;background:#22d3ee"></i></div><span class="lbl">'+xpInfo()+'</span>';$('rs').style.display=paused?'block':'none';save();}
 function startMode(m){RSID++;clearTimeout(window.__finT);try{$('flag').className='';}catch(e){}rivals.forEach(r=>{r.ai=null;});document.body.classList.remove('results');BEND.set(0,0);mgr=1;releaseAll();initAudio();paused=false;const _pmode=mode;if(_pmode==='free'&&m!=='free')freeDist=dist;mode=m;if(m==='race')dist=0;else if(m==='free'&&_pmode!=='free')dist=freeDist;fin=false;$('ov').style.display='none';$('hb').style.display='block';document.body.classList.add('racing');
   speed=0;steer=0;x=0;vx=0;sy=0;svy=0;nit=100;hd=0;ch=0;camReady=false;gnLast=0;player.rotation.y=0;cd=0;msgEl.textContent='';
   cityG.visible=m=='free'; chunks.forEach((c,i)=>{c.visible=m!='free';if(m!='free')c.position.z=z+CL-i*CL;});
@@ -15008,7 +15008,7 @@ function upd(){
     var rs=$('rs'),show=rs&&rs.style.display!=='none';if(els.rs.style.display!==(show?'block':'none'))els.rs.style.display=show?'block':'none';
   }catch(e){}}
 function openSheet(kind,sub){
-  if(!sheet)return;cur=kind;bodyEl.innerHTML='';
+  if(!sheet)return;cur=kind;parkSheet();
   if(kind==='train'){titleEl.textContent='TREINO';var p=D.querySelector('.aoPanel');if(p){p.classList.add('open');bodyEl.appendChild(p);}else bodyEl.textContent='Modos de treino indisponíveis.';}
   else{titleEl.textContent='MAIS OPÇÕES';
     var tp=D.querySelector('.aoPanel');if(tp){var lb=D.createElement('div');lb.className='xmLbl';lb.textContent='MODOS DE TREINO';bodyEl.appendChild(lb);tp.classList.add('open');bodyEl.appendChild(tp);}
@@ -15020,7 +15020,8 @@ function openSheet(kind,sub){
   }
   sheet.classList.add('on');bodyEl.scrollTop=0;setTimeout(function(){bodyEl.scrollTop=0;},160);
 }
-function closeSheet(){if(!sheet)return;sheet.classList.remove('on');cur=null;}
+function parkSheet(){if(!bodyEl)return;var st=$('xmStash');if(!st){st=D.createElement('div');st.id='xmStash';st.style.display='none';(root||D.body).appendChild(st);}while(bodyEl.firstChild)st.appendChild(bodyEl.firstChild);}
+function closeSheet(){if(!sheet)return;sheet.classList.remove('on');cur=null;try{parkSheet();}catch(e){}}
 function buildQ(){var q=D.createElement('div');q.className='xmQ';
   var lab={auto:'AUTOMÁTICA',off:'DESLIGADA',low:'BAIXA',med:'MÉDIA',high:'ALTA'},seq=['auto','off','low','med','high'];
   var b1=D.createElement('button');b1.type='button';var b2=D.createElement('button');b2.type='button';
