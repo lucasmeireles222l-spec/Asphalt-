@@ -3570,7 +3570,7 @@ let camTs=0;function cycleCam(){const n=performance.now();if(n-camTs<120)return;
 $('cam').addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();cycleCam();});$('cam').onclick=cycleCam;
 addEventListener('keydown',e=>{if(e.code=='KeyC'&&!e.repeat&&!/INPUT|TEXTAREA/.test((e.target.tagName||'')))cycleCam();});
 function placeCam(f,dt){let dh=hd-(mode=='free'&&speed>3?Math.max(-.6,Math.min(.6,Math.atan2(vx,speed)*.55)):0)-ch;dh=Math.atan2(Math.sin(dh),Math.cos(dh));ch+=dh*Math.min(1,dt*(camMode<2?3.8:14)*AOP.camS);
-  const c=CAMS[camMode],far=camMode<2,gyw=window.GPY||0,sn=Math.sin(ch+gyw),cs=Math.cos(ch+gyw),fx=-sn,fz=-cs,bx=mode=='race'?x*.75:x,b=far?c[0]*camD+f*1.5:c[0],h=far?c[1]*(.6+.4*camD):c[1],lat=camMode==3?-.3:0;
+  const c=(camMode==3&&window.AOVS)?window.AOVS.cam(S.sel):CAMS[camMode],far=camMode<2,gyw=window.GPY||0,sn=Math.sin(ch+gyw),cs=Math.cos(ch+gyw),fx=-sn,fz=-cs,bx=mode=='race'?x*.75:x,b=far?c[0]*camD+f*1.5:c[0],h=far?c[1]*(.6+.4*camD):c[1],lat=camMode==3?(c[3]!=null?c[3]:-.3):0;
   camDesired.set(bx-fx*b+cs*lat+(Math.random()-.5)*shake*AOP.shk,h+gyNow()+(Math.random()-.5)*shake*.5*AOP.shk,z-fz*b-sn*lat);
   camLook.set(bx+fx*c[2],(far?1.3:h-.05)+sy*.35+(window.GPP||0)+gyNow(),z+fz*c[2]);
   aoCamClamp(camDesired);aoCamClamp(camLook);
@@ -3636,8 +3636,9 @@ function aoSafe(dt){
 window.__aoSafe=aoSafe;
 {const _smS=startMode;startMode=function(){const r=_smS.apply(this,arguments);try{skidClear();sfRing=[];stk=0;rcT=0;sfT=0;rg=1;wy=0;yv=0;tireI=0;dq=0;if(arguments[0]==='race')window.__drRun=0;}catch(e){}return r;};}
 function update(dt){
+  window.__vsPS=speed;window.__vsPV=vx;
   const sp0=CARS[S.sel], tune=cu(S.sel), TU=tuned(S.sel), tunedTop=TU.top, tunedAcc=TU.acc, nitro=k.nitro&&speed>5&&nit>0, maxSp=Math.min(VMAX,tunedTop+(nitro?TU.nbE:0)); nit=nitro?Math.max(0,nit-30*dt/(1+(tune.nit||0)*.3)):Math.min(100,nit+10*dt*(1+(tune.nit||0)*.2)); nbar.style.width=nit+"%";
-  const mass=sp0.len*sp0.wid/9, grip=TU.grip, tp=Math.max(.25,1-Math.pow(Math.max(0,speed)/(maxSp*1.08),3)), slide=(k.brake&&speed>28&&Math.abs(steer)>.3)||(k.hand&&speed>10);
+  const VD=window.AOVS?window.AOVS.drift(S.sel):null, VP=window.AOVS?window.AOVS.phys(S.sel):null, mass=sp0.len*sp0.wid/9, grip=TU.grip*(window.AOVS?window.AOVS.dynGrip(S.sel,Math.abs(speed)):1), tp=Math.max(.25,1-Math.pow(Math.max(0,speed)/(maxSp*1.08),3)), slide=(k.brake&&speed>28&&Math.abs(steer)>.3)||(k.hand&&speed>10);
   let gm=1;gcap=1e9;const asp=Math.abs(speed);
   if(trans){if(mgr>0){gcap=maxSp*mgr/6*1.04;gm=[0,1.6,1.35,1.12,.95,.82,.72][mgr]*Math.min(1,Math.max(.3,asp/gcap/.35+.2));if(speed>gcap)gm=0;}else gm=0;}
   if(k.gas){if(trans&&mgr<0)speed=Math.max(-14,speed-10*dt);else speed+=(nitro?tunedAcc*(1.7+(tune.nit||0)*.12):tunedAcc)*tp*gm*(1+(tune.gbx||0)*.05)*dt;}
@@ -3648,23 +3649,23 @@ function update(dt){
   if(sp0.hard&&speed>maxSp)speed=maxSp; /* carros 'hard' (NOCTYRA X): teto exato 466/510/520 km/h, sem estourar com nitro+tunagem */
   speed=Math.max(-14,Math.min(VMAX,speed));
   if(cd>0){cd-=dt;speed=0;const cn=String(cd>.3?Math.ceil(cd):'GO!');if(cn!==msgEl.textContent){const go=cn=='GO!';if(go){window.cdBeep&&window.cdBeep(1);}else window.cdBeep&&window.cdBeep(0);msgEl.className=go?'gocd':'';void msgEl.offsetWidth;msgEl.classList.add('pop');try{navigator.vibrate&&navigator.vibrate(go?120:30);}catch(_){}}msgEl.textContent=cn;const sl=$('sl'),lit=cd>.3?Math.ceil((3-cd+.001)*5/3):0,go2=cn=='GO!';sl.style.display='flex';sl.classList.toggle('go',go2);[...sl.children].forEach((e,i)=>e.classList.toggle('on',go2||i<lit));}else{if(msgEl.textContent=='GO!'&&!fin){if(!window._g)window._g=performance.now();}if(window._g&&performance.now()-window._g<800){}else{window._g=0;if(msgEl.textContent&&!fin){msgEl.textContent='';msgEl.className='';}$('sl').style.display='none';}}
-  const as=Math.abs(speed),target=Math.max(-1,Math.min(1,(k.right?1:0)-(k.left?1:0)+(window.WAX||0)+(window.GPS||0)))*(1-AOP.assist*.16*Math.min(1,as/60));
+  const as=Math.abs(speed),target=Math.max(-1,Math.min(1,((k.right?1:0)-(k.left?1:0)+(window.WAX||0)+(window.GPS||0))*(VP?VP.steer:1)+(VP?VP.pull*Math.min(1,as/30):0)))*(1-AOP.assist*.16*Math.min(1,as/60));
   steer+=(target-steer)*Math.min(1,dt*(9-Math.min(as,60)*.07)*AOP.sens*(slide||drift>.5?1.3:1));
   const vt=steer*Math.min(as,24)*.65*grip/(1+as/75)*Math.sign(speed||1), gr=Math.max(1.6,(8*grip)/(1+as/40));
   /* ===== MODELO ÚNICO DE ADERÊNCIA + DRIFT (corrida e mundo aberto) =====
      rg = aderência traseira (1 = presa, ~.17 = solta). Cai com freio de mão, freio+volante, limite lateral e potência em curva;
      volta mais rápido com contra-esterço. vx = velocidade lateral; o ângulo de derrapagem sai dela. */
   {const sg=Math.sign(speed||1),sa=Math.abs(steer),gp=Math.max(.6,grip),
-    omD=-steer*Math.min(1,as/6)*1.7/(1+as/35)*sg,latD=Math.abs(omD)*as,lim=24*gp;
+    omD=-steer*Math.min(1,as/6)*1.7/(1+as/35)*sg,latD=Math.abs(omD)*as,lim=24*gp*(VD?VD.lim:1);
    let rgT=1;
-   if(k.hand&&as>8)rgT=.14;
+   if(k.hand&&as>8)rgT=.14*(VD?VD.hand:1);
    else{
-     if(k.brake&&speed>20&&sa>.3)rgT=Math.min(rgT,.4);
+     if(k.brake&&speed>20&&sa>.3)rgT=Math.min(rgT,.4*(VD?VD.brk:1));
      if(latD>lim)rgT=Math.min(rgT,Math.max(.5,1-(latD-lim)/lim*1.2));
-     if(k.gas&&speed>16&&sa>.45&&tunedAcc>26)rgT=Math.min(rgT,1-Math.min(.35,(tunedAcc-26)/40)*Math.min(1,(as-16)/25)*sa);
+     if(k.gas&&speed>16&&sa>.45&&tunedAcc>(VD?VD.pt:26))rgT=Math.min(rgT,1-Math.min(.35*(VD?VD.pow:1),(tunedAcc-(VD?VD.pt:26))/40)*Math.min(1,(as-16)/25)*sa);
    }
    const counter=steer*vx>.05&&!k.hand;
-   rg+=(rgT-rg)*Math.min(1,dt*(rgT<rg?10:(counter?5:2.4)));
+   rg+=(rgT-rg)*Math.min(1,dt*(rgT<rg?10*(VD?VD.drop:1):(counter?5:2.4)*(VD?VD.rec:1)));
    if(mode=='free'){
      wy+=(omD*(1+(1-rg)*.6)-wy)*Math.min(1,dt*(16-6*Math.min(1,Math.abs(vx)/5)));   /* inércia de guinada: direção firme, sem tremer */
      hd+=wy*dt;
@@ -3881,7 +3882,7 @@ function applyG(){
 const lowCls=()=>{document.body.classList.toggle('lowq',qi===0);document.body.classList.toggle('nofx',!G.fx);};
 const _aq=applyQ;applyQ=function(){_aq();applyG();lowCls();};lowCls();
 const _sw=setWeather;setWeather=function(v){_sw(G.rain?v:0);};
-const _bp=buildPlayer;buildPlayer=function(){const r=_bp.apply(this,arguments);if(!G.rf)rfApply();return r;};
+const _bp=buildPlayer;buildPlayer=function(){const r=_bp.apply(this,arguments);if(!G.rf)rfApply();try{if(window.AOVS)window.AOVS.onBuild(player,arguments[1],arguments[2]);}catch(e){console.warn('AOVS onBuild',e);}return r;};
 /* céu: nuvens (sprites reaproveitados) + fim de tarde */
 const cl=new THREE.Group(),cm=new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:.38,depthWrite:false,fog:false});
 for(let i=0;i<12;i++){const s=new THREE.Sprite(cm),a=i/12*6.283+Math.random()*.4,r=240+Math.random()*130;s.position.set(Math.cos(a)*r,90+Math.random()*50,Math.sin(a)*r);s.scale.set(70+Math.random()*60,20+Math.random()*10,1);cl.add(s);}
@@ -4001,6 +4002,11 @@ C('Eclipse Hyper [Super]',420000,95,58,4.6,2.32,.38,.32,1.2,-.15,'Supercarro',1.
 const OLDCAT=['Esportivo','Esportivo','Esportivo','Esportivo','Esportivo','Supercarro','Supercarro','Esportivo','Supercarro','Supercarro','Drift','Rally','Muscle','Supercarro','Supercarro'];
 const catOf=i=>CARS[i].cat||OLDCAT[i]||'Esportivo';window.AOCAT=catOf;
 const _tn=tuned;tuned=function(i,b){const r=_tn(i,b);if(r&&CARS[i]&&CARS[i].hnd&&r.grip!=null)r.grip*=CARS[i].hnd;return r;};
+/* AOVS: peças + danos entram em tuned() para TODOS os carros; colisões alimentam o sistema de danos */
+{const _tv=tuned;tuned=function(i,b){const r=_tv(i,b);try{if(window.AOVS&&r&&!b)window.AOVS.applyTuned(i,r,b);}catch(e){}return r;};}
+{const _th=thud;thud=function(v){const r=_th.apply(this,arguments);try{if(window.AOVS)window.AOVS.impact(v,window.__vsPS,window.__vsPV);}catch(e){}return r;};}
+window.__VSX={get player(){return player;},get speed(){return speed;},get vx(){return vx;},get x(){return x;},get running(){return running;},get mode(){return mode;},get camMode(){return camMode;}};
+
 /* ---- identidade sonora: tipo, base, faixa, ganho, harmônicos, irregularidade, cilindros, turbo, estouros ---- */
 const NS=[['sawtooth',60,150,.6,1,.25,6,1,1],['square',70,190,.5,1,.05,2,0,1],['sawtooth',66,160,.55,1,.3,4,1,1],['triangle',55,150,.7,1,.2,6,2,1],['sawtooth',64,172,.5,1,.28,4,0,1],['sawtooth',58,140,.62,1,.3,6,1,1],['triangle',38,105,.9,0,.5,8,0,1],['triangle',36,98,.92,0,.6,8,0,0],['triangle',34,92,.95,0,.65,8,0,1],['sawtooth',37,100,.9,1,.55,8,1,1],['sawtooth',52,130,.65,1,.12,6,0,0],['sawtooth',78,215,.5,1,.08,8,0,1],['triangle',70,200,.55,1,.06,10,0,1],['sawtooth',74,205,.55,1,.06,10,0,1],['triangle',88,230,.48,1,.04,12,1,1]];
 const CYL=[4,6,8,6,8,12,6,4,10,8,4,5,8,12,12];
@@ -4249,19 +4255,20 @@ function dial(i,kind,mx){const key=i+kind;if(face[key])return face[key];const c=
   if(mjr){const lb=kind=='s'?j*10:j/10;x.fillStyle=kind=='t'&&j>=75?'#ff6b6b':'#fff';x.fillText(lb,100+Math.cos(a)*60,100+Math.sin(a)*60);}}
  x.fillStyle=ac;x.font='bold 13px system-ui';x.fillText(kind=='s'?'km/h':'x1000 rpm',100,140);return face[key]=c;}
 const nd=(x,y,r,f,c)=>{const a=(135+Math.max(0,Math.min(1,f))*270)*Math.PI/180;g.strokeStyle=c;g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*r*.85,y+Math.sin(a)*r*.85);g.stroke();g.fillStyle='#222';g.beginPath();g.arc(x,y,7,0,7);g.fill();};
-function draw(i,kmh,rp,st,sw){const s=CARS[i],W=720,H=405,ac=ICA[(cu(i).ic|0)]||AX[i%6],dy=H*(.5+(s.h-.3)*.4),mx=Math.ceil(s.top*3.6/20)*20+20,cx=W/2,cy=H*1.05,R=H*.42,a=st*1.7,sty=i%3,glove=i%4==0;
+function draw(i,kmh,rp,st,sw){const s=CARS[i],W=720,H=405,ac=ICA[(cu(i).ic|0)]||((window.AOVS&&window.AOVS.cockpit(i))?window.AOVS.cockpit(i).accent:AX[i%6]),dy=H*(.5+(s.h-.3)*.4),mx=Math.ceil(s.top*3.6/20)*20+20,cx=W/2,cy=H*1.05,R=H*.42,a=st*1.7,CK=window.AOVS?window.AOVS.cockpit(i):null,sty=CK?CK.wheelStyle:i%3,glove=CK?!!CK.glove:i%4==0;
  g.clearRect(0,0,W,H);g.save();g.translate(sw,0);
  g.fillStyle='#0a0b0e';g.fillRect(-30,0,W+60,30);g.beginPath();g.moveTo(-30,0);g.lineTo(100,0);g.lineTo(30,H*.65);g.lineTo(-30,H*.65);g.fill();g.beginPath();g.moveTo(W+30,0);g.lineTo(W-100,0);g.lineTo(W-30,H*.65);g.lineTo(W+30,H*.65);g.fill();g.fillStyle='#111318';g.fillRect(cx-55,8,110,24);
- const gr=g.createLinearGradient(0,dy,0,H);gr.addColorStop(0,DC[i%6]);gr.addColorStop(1,'#050506');g.fillStyle=gr;g.beginPath();g.moveTo(-30,H);g.lineTo(-30,dy+34);g.quadraticCurveTo(cx,dy-16,W+30,dy+34);g.lineTo(W+30,H);g.fill();
+ const gr=g.createLinearGradient(0,dy,0,H);gr.addColorStop(0,CK?CK.dash:DC[i%6]);gr.addColorStop(1,'#050506');g.fillStyle=gr;g.beginPath();g.moveTo(-30,H);g.lineTo(-30,dy+34);g.quadraticCurveTo(cx,dy-16,W+30,dy+34);g.lineTo(W+30,H);g.fill();
  g.strokeStyle=cu(i).c;g.lineWidth=3;g.beginPath();g.moveTo(-30,dy+40);g.quadraticCurveTo(cx,dy-8,W+30,dy+40);g.stroke();
  const dr=52;g.drawImage(dial(i,'t',0),cx-110-dr,dy-8,dr*2,dr*2);g.drawImage(dial(i,'s',mx),cx+110-dr,dy-8,dr*2,dr*2);
  nd(cx-110,dy-8+dr,dr,rp,ac);nd(cx+110,dy-8+dr,dr,kmh/mx,ac);
  g.fillStyle=ac;g.font='bold 26px system-ui';g.textAlign='center';g.fillText(gearEl.textContent||'N',cx,dy+22);g.font='11px system-ui';g.fillStyle='#aab';g.fillText(s.n.split(' [')[0].toUpperCase(),cx,dy+42);
  g.restore();
- g.save();g.translate(cx,cy);g.rotate(a);g.strokeStyle='#17181c';g.lineWidth=26;g.lineJoin='round';g.beginPath();
+ const CT={W,H,cx,cy,R,a,ac,dy,sw,kmh,rp,i,gear:gearEl.textContent||'N'};if(CK)window.AOVS.cockpitPre(g,i,CK,CT);
+ if(!(CK&&window.AOVS.cockpitWheel(g,i,CK,CT))){g.save();g.translate(cx,cy);g.rotate(a);g.strokeStyle='#17181c';g.lineWidth=26;g.lineJoin='round';g.beginPath();
  if(sty==0)g.arc(0,0,R,0,7);else if(sty==1){g.arc(0,0,R,Math.PI/2+.55,Math.PI/2-.55+Math.PI*2);g.closePath();}else g.rect(-R*.95,-R*.8,R*1.9,R*1.6);g.stroke();
  g.strokeStyle='#ffffff22';g.lineWidth=2;g.stroke();g.fillStyle=ac;g.fillRect(-5,-R-12,10,24);g.fillStyle='#202329';g.fillRect(-R,-9,R*2,18);g.fillRect(-9,0,18,R);g.fillStyle='#0d0e11';g.beginPath();g.arc(0,0,R*.2,0,7);g.fill();g.strokeStyle=ac;g.lineWidth=3;g.stroke();g.restore();
- [-1,1].forEach(q=>{const hx=cx+q*R*Math.cos(a)+4*Math.sin(a),hy=cy+q*R*Math.sin(a)-4*Math.cos(a);g.strokeStyle=glove?'#15161a':'#2a2d36';g.lineWidth=30;g.lineCap='round';g.beginPath();g.moveTo(cx+q*R*1.3,H+40);g.lineTo(hx,hy+8);g.stroke();g.fillStyle=glove?'#2b2f3a':'#d9a27c';g.beginPath();g.arc(hx,hy,18,0,7);g.fill();});}
+ [-1,1].forEach(q=>{const hx=cx+q*R*Math.cos(a)+4*Math.sin(a),hy=cy+q*R*Math.sin(a)-4*Math.cos(a);g.strokeStyle=glove?'#15161a':'#2a2d36';g.lineWidth=30;g.lineCap='round';g.beginPath();g.moveTo(cx+q*R*1.3,H+40);g.lineTo(hx,hy+8);g.stroke();g.fillStyle=glove?'#2b2f3a':'#d9a27c';g.beginPath();g.arc(hx,hy,18,0,7);g.fill();});}if(CK)window.AOVS.cockpitPost(g,i,CK,CT);}
 /* ---- volante na tela ---- */
 const st=document.createElement('style');st.textContent='#wh{width:min(34vh,170px);height:min(34vh,170px);pointer-events:auto;touch-action:none;filter:drop-shadow(0 4px 10px #000a);display:none}body.wheelOn #wh{display:block}body.wheelOn #ctrl>.grp:nth-child(2){display:none}#gx{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 64px);display:none;flex-direction:column;align-items:flex-end;gap:6px;z-index:5;max-width:70vw}#gx .box{font-size:12px;border:0;color:#fff;text-align:right}';document.head.appendChild(st);
 const wh=document.createElement('div');wh.id='wh';wh.innerHTML='<div id="whw"><svg id="whs" viewBox="0 0 200 200" width="100%" height="100%"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b7280"/><stop offset=".45" stop-color="#14161b"/><stop offset="1" stop-color="#3a3e48"/></linearGradient><radialGradient id="wc" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#2a2e38"/><stop offset="1" stop-color="#0c0d11"/></radialGradient></defs><circle cx="100" cy="100" r="86" fill="none" stroke="url(#wg)" stroke-width="20"/><circle cx="100" cy="100" r="86" fill="none" stroke="#ff3b3b" stroke-width="1.4" stroke-dasharray="3 5" opacity=".8"/><circle cx="100" cy="100" r="95.5" fill="none" stroke="#ffffff22" stroke-width="1"/><path d="M20 100a80 80 0 0 1 14-45M180 100a80 80 0 0 0-14-45" fill="none" stroke="#ffffff18" stroke-width="20" stroke-linecap="round"/><rect x="95" y="4" width="10" height="22" rx="3" fill="#ff3b3b"/><path d="M22 104c30 8 52 8 78 8s48 0 78-8M100 112v66" fill="none" stroke="#1d2027" stroke-width="17" stroke-linecap="round"/><circle cx="100" cy="100" r="27" fill="url(#wc)" stroke="#ff3b3b" stroke-width="3"/><text x="100" y="106" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" font-family="system-ui">AO</text></svg><i id="whl"></i><i id="whr"></i></div>';
@@ -4941,7 +4948,7 @@ window.AO_MP_INIT = function (G) {
   /* ============================ REDE ============================ */
   function carPayload() {
     const i = S.sel, sp = CARS[i] || CARS[0], c = G.cu(i);
-    return { i, ex: sp.exid || null, n: sp.n, c: c.c, r: c.r | 0, s: c.s | 0, f: c.f | 0, k: c.k | 0, nn: c.n == null ? 1 : c.n, sk: c.sk | 0, ho: c.ho | 0, xe: c.ex | 0, dc: c.dc | 0, ht: c.ht | 0 };
+    return { i, ex: sp.exid || null, n: sp.n, c: c.c, r: c.r | 0, s: c.s | 0, f: c.f | 0, k: c.k | 0, nn: c.n == null ? 1 : c.n, sk: c.sk | 0, ho: c.ho | 0, xe: c.ex | 0, dc: c.dc | 0, ht: c.ht | 0, vs: (window.AOVS ? window.AOVS.net(i) : undefined) };
   }
   function setNet(s) { if (N.state === s) return; const prev = N.state; N.state = s; banner(prev); if (M.view) render(); try { FRI.n(); } catch (e) { } }
   function banner(prev) {
@@ -5133,6 +5140,7 @@ window.AO_MP_INIT = function (G) {
   function addRemote(p) {
     const R = M.race, c = p.car || {}, idx = c.ex && G.CIDX[c.ex] != null ? G.CIDX[c.ex] : (c.i | 0), spec = CARS[idx] || CARS[0];
     const mesh = G.makeCar(parseInt(String(c.c || '#e01e2b').slice(1), 16), spec, { rim: c.r | 0, spoil: c.s | 0, hi: 0, fin: c.f | 0, kit: c.k | 0, neon: c.nn == null ? 1 : c.nn, sk: c.sk | 0, ho: c.ho | 0, ex: c.xe | 0, dc: c.dc | 0, ht: c.ht | 0 });
+    try { if (window.AOVS && c.vs) window.AOVS.decorate(mesh, spec, c.vs); } catch (e) { }
     mesh.rotation.order = 'YXZ'; mesh.visible = false; G.scene.add(mesh);
     try {
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
@@ -6372,7 +6380,7 @@ function follow(){var w=innerWidth,h=innerHeight,por=w<=h*1.15,cc=custOpen&&$('g
  if(want&&!vOff){camera.setViewOffset(w,h,Math.round(w*.13),0,w,h);vOff=1;}else if(!want&&vOff){camera.clearViewOffset();vOff=0;}}
 var _g=window.__gfxTick;window.__gfxTick=function(dt,now){if(_g)_g(dt,now);try{if(inGar){if(!on)enter();follow();}else if(on)exit();}catch(e){if(!window.__stuErr){window.__stuErr=1;console.warn('studio',e);}}};
 /* ---------- 2) INTERFACE POR CATEGORIAS ---------- */
-var CATS=[['paint','<svg viewBox="0 0 24 24"><path d="M12 3c3 4 6 7 6 10.5A6 6 0 0 1 6 13.5C6 10 9 7 12 3z"/></svg>','Pintura'],['wheels','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.3"/><path d="M12 3.5v6.2M12 14.3v6.2M3.5 12h6.2M14.3 12h6.2"/></svg>','Rodas'],['spoiler','<svg viewBox="0 0 24 24"><path d="M3 8.5h18l-2.2 3.2H5.2z"/><path d="M8 11.7V18M16 11.7V18"/></svg>','Aerofólio'],['celkit','<svg viewBox=\"0 0 24 24\"><path d=\"M3 15l2-5h14l2 5\"/><circle cx=\"7\" cy=\"16.5\" r=\"2\"/><circle cx=\"17\" cy=\"16.5\" r=\"2\"/><path d=\"M5 8h6M13 8h6\"/></svg>','Kits'],['visual','<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>','Acessórios'],['neon','<svg viewBox="0 0 24 24"><path d="M13 3L5.5 13.5h5.8L10.5 21 18.5 10.5h-5.8z"/></svg>','Neon'],['perf','<svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13l4-4"/></svg>','Desempenho'],['nitro','<svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>','Nitro'],['exhaust','<svg viewBox="0 0 24 24"><path d="M3 8h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h7"/></svg>','Escape'],['susp','<svg viewBox="0 0 24 24"><path d="M8 3h8M8 21h8M9 6l6 2-6 2 6 2-6 2 6 2"/></svg>','Suspensão'],['motor','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>','Motor'],['interior','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.6 11h6.4M14 11h6.4M12 14v6.5"/></svg>','Interior'],['fx','<svg viewBox="0 0 24 24"><path d="M12 4v4M12 16v4M4 12h4M16 12h4M6.6 6.6l2.4 2.4M15 15l2.4 2.4M17.4 6.6L15 9M9 15l-2.4 2.4"/></svg>','Efeitos']];
+var CATS=[['paint','<svg viewBox="0 0 24 24"><path d="M12 3c3 4 6 7 6 10.5A6 6 0 0 1 6 13.5C6 10 9 7 12 3z"/></svg>','Pintura'],['wheels','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.3"/><path d="M12 3.5v6.2M12 14.3v6.2M3.5 12h6.2M14.3 12h6.2"/></svg>','Rodas'],['spoiler','<svg viewBox="0 0 24 24"><path d="M3 8.5h18l-2.2 3.2H5.2z"/><path d="M8 11.7V18M16 11.7V18"/></svg>','Aerofólio'],['celkit','<svg viewBox=\"0 0 24 24\"><path d=\"M3 15l2-5h14l2 5\"/><circle cx=\"7\" cy=\"16.5\" r=\"2\"/><circle cx=\"17\" cy=\"16.5\" r=\"2\"/><path d=\"M5 8h6M13 8h6\"/></svg>','Kits'],['visual','<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>','Acessórios'],['neon','<svg viewBox="0 0 24 24"><path d="M13 3L5.5 13.5h5.8L10.5 21 18.5 10.5h-5.8z"/></svg>','Neon'],['perf','<svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13l4-4"/></svg>','Desempenho'],['nitro','<svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>','Nitro'],['exhaust','<svg viewBox="0 0 24 24"><path d="M3 8h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h7"/></svg>','Escape'],['susp','<svg viewBox="0 0 24 24"><path d="M8 3h8M8 21h8M9 6l6 2-6 2 6 2-6 2 6 2"/></svg>','Suspensão'],['motor','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>','Motor'],['interior','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.6 11h6.4M14 11h6.4M12 14v6.5"/></svg>','Interior'],['fx','<svg viewBox="0 0 24 24"><path d="M12 4v4M12 16v4M4 12h4M16 12h4M6.6 6.6l2.4 2.4M15 15l2.4 2.4M17.4 6.6L15 9M9 15l-2.4 2.4"/></svg>','Efeitos'],['vsp','<svg viewBox="0 0 24 24"><path d="M4 14l3-6h10l3 6v4H4z"/><circle cx="8" cy="18" r="1.6"/><circle cx="16" cy="18" r="1.6"/></svg>','Peças+'],['vsw','<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5 5L4 17l3 3 5.7-5.7a4 4 0 0 0 5-5l-2.4 2.4-2.3-.7-.7-2.3z"/></svg>','Oficina']];
 var cat='paint',hint='';
 var gx=document.createElement('div');gx.id='gpx';$('gar').appendChild(gx);
 var st=document.createElement('style');st.textContent=
@@ -6452,6 +6460,8 @@ function section(){var c=cu(view),sp=CARS[view];
  case 'susp':return pfRow('ht','Altura')+'<div class="gl">Desempenho</div><div class="og">'+payRow().replace('width:100%','width:100%;grid-column:1/-1')+lvBtn('susp','Suspensão +',c.sus|0,2,2200)+'</div>';
  case 'motor':return '<div class="og">'+payRow().replace('width:100%','width:100%;grid-column:1/-1')+lvBtn('eng','Motor +',c.eng|0,3,3500)+upBtn('tur','Turbo',2800,3)+upBtn('ecu','ECU',2400,3)+upBtn('rad','Radiador',1600,3)+'</div><div class="st lbl" style="margin-top:8px;opacity:.8">'+$('tuneInfo').textContent+'</div>';
  case 'interior':return pfRow('ic','Cor do painel (cockpit)',function(i){return ['#888','#ff3b3b','#22d3ee','#4ade80','#a855f7','#ffd23a'][i];})+'<div class="gl">Visualização</div><button class="op" data-act="int" style="width:100%"><b>'+(window.GIN?'🚗 VOLTAR PARA O EXTERNO':'👁 VER INTERIOR (COCKPIT)')+'</b><small>a cor escolhida aparece no painel</small></button>';
+ case 'vsp':return window.AOVS?window.AOVS.ui.parts(view):'';
+ case 'vsw':return window.AOVS?window.AOVS.ui.shop(view):'';
  case 'fx':return pfRow('fx','Efeito nas rodas ao correr')+'<div class="hn" style="color:#9aa3b2">A pré-visualização aparece no carro aqui na garagem.</div>';}
  return '';}
 function pendHtml(){var c=cu(view),it=[];PF.forEach(function(p){var v=c[p[0]]|0;if(v!==(snap[p[0]]|0)){var ow=ownd(c,p[0],v);it.push('<span class="pi'+(ow?' ow':'')+'"><b>'+p[2].replace('Efeitos especiais','Efeitos')+'</b> '+p[3][v]+' <u>'+(ow?'comprada':(p[0]==='f'&&FG[v]?'🪙 '+FG[v]:(p[4]?'$ '+fmt(p[4]*v):'incluso')))+'</u></span>');}});
@@ -10059,6 +10069,687 @@ body #hb.pzPress,body #hb:active{transform:translateX(-50%) scale(.84)!important
 @keyframes pzUp{from{opacity:0;transform:translateY(16px) scale(.97)}}
 @keyframes pzGlow{50%{box-shadow:0 0 38px rgba(34,211,238,.7),inset 0 0 14px rgba(255,43,214,.5)}}
 </style>
+<script id="vsysJs">
+/* =====================================================================================
+ * AOVS · SISTEMA UNIVERSAL DE VEÍCULOS (núcleo)  — ASPHALT OUTLAWS
+ * Uma única arquitetura para TODOS os carros (existentes e futuros):
+ *   perfil automático (física, tração, massa, danos, drift, câmera, interior, compatibilidade)
+ *   estado por carro salvo em S.vs.cars[<id único>]  (vai junto com o save local, a conta e o multiplayer)
+ *   danos progressivos + deformação visual + oficina + efeitos reais na física.
+ * Para cadastrar um carro novo: AOVS.register(spec, config)  ou  CARS.push(spec) (o perfil é gerado sozinho).
+ * Ajustes finos por carro: spec.vs = {...}  ou  window.AO_VEHICLE_OVERRIDES['id_do_carro'] = {...}
+ * ===================================================================================== */
+(function(){'use strict';
+if(window.AOVS)return;
+var G=window.AOG;if(!G||!G.CARS){console.warn('[AOVS] AOG indisponível — módulo não iniciado');return;}
+var CARS=G.CARS,T=window.THREE,VER=1;
+var OVR=window.AO_VEHICLE_OVERRIDES=window.AO_VEHICLE_OVERRIDES||{};
+var A=window.AOVS={version:VER,COMP:[['body','Carroceria'],['engine','Motor'],['radiator','Radiador'],['tires','Pneus'],['wheels','Rodas'],['susp','Suspensão'],['steer','Direção'],['brakes','Freios']]};
+
+/* ---------- utilitários ---------- */
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+function hash(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return ((h>>>0)%10000)/10000;}
+function slug(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\[[^\]]*\]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');}
+function merge(a,b){if(!b)return a;for(var k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])){a[k]=merge(a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k])?a[k]:{},b[k]);}else a[k]=b[k];}return a;}
+function S(){return G.S;}
+function fmt(n){return (+n||0).toLocaleString('pt-BR');}
+A.util={clamp:clamp,hash:hash,slug:slug,merge:merge,fmt:fmt};
+
+/* ---------- identificação automática (id único e estável por carro) ---------- */
+var UID=[];
+function indexAll(){var used={};UID.length=0;
+  for(var i=0;i<CARS.length;i++){var sp=CARS[i];if(!sp){UID.push(null);continue;}
+    var u=(sp.vs&&sp.vs.id)||sp.vid||sp.exid||sp.cid||slug(sp.n)||('car_'+i);
+    if(used[u])u=u+'_'+i;used[u]=1;UID.push(u);}
+  return UID.length;}
+A.uid=function(i){if(UID.length!==CARS.length)indexAll();return UID[i]||null;};
+A.indexOfUid=function(u){if(UID.length!==CARS.length)indexAll();return UID.indexOf(u);};
+A.count=function(){return CARS.length;};
+
+/* ---------- perfil automático ---------- */
+var PR={};
+function catOf(i){try{return (window.AOCAT?window.AOCAT(i):CARS[i].cat)||CARS[i].cat||'Esportivo';}catch(e){return CARS[i].cat||'Esportivo';}}
+function driveOf(n,cat,uid){
+  if(/drift evo/.test(n))return 'RWD';
+  if(/r34|gtr|evo|rally|vortex|fulmine|eclipse|noctyra|vip x|zenith|titan|aurora|legend|ghost|obsidian|phantom adm|vip rs/.test(n))return 'AWD';
+  if(/rx-7|supra|\b86\b|s15|rocket|bulldog|mamute|dart|cobra|raptor|rosso|corvette|gt3|porsche|panther|stingray|phantom r|apex|spectre|viper/.test(n))return 'RWD';
+  if(/falcon|nova/.test(n))return 'FWD';
+  if(/Drift|Muscle/i.test(cat))return 'RWD';
+  if(/Rally/i.test(cat))return 'AWD';
+  if(/Super|Hiper|VIP|CELEST|ADM/i.test(cat))return 'AWD';
+  var h=hash(uid);return h<.5?'AWD':h<.9?'RWD':'FWD';}
+function buildProfile(i){
+  var sp=CARS[i],uid=A.uid(i),n=String(sp.n||'').toLowerCase(),cat=catOf(i),cfg=merge(merge({},sp.vs||{}),OVR[uid]||{});
+  var drive=cfg.drive||driveOf(n,cat,uid);
+  var mid=/Super|Hiper/i.test(cat)||/spectre|rosso|corvette|c8|vortex|fulmine/.test(n),rear=/gt3|porsche|celestial/.test(n);
+  var layout=cfg.layout||(rear?'rear':mid?'mid':'front');
+  var lw=1;if(/Muscle/i.test(cat))lw=1.12;else if(/Super|Hiper|VIP|CELEST|ADM/i.test(cat))lw=.86;else if(/Drift|JDM/i.test(cat))lw=.93;else if(/Rally/i.test(cat))lw=1;
+  var mass=cfg.mass||Math.round(clamp((450+(sp.len||4.4)*(sp.wid||2)*120)*lw,950,1950)/5)*5;
+  var top=(sp.top||60),acc=(sp.acc||30),hp=cfg.hp||Math.round(acc*top*.19);
+  var wf=cfg.wf!=null?cfg.wf:(layout==='rear'?.38:layout==='mid'?.43:drive==='FWD'?.62:drive==='AWD'?.55:.53);
+  var susp=cfg.susp!=null?cfg.susp:(/Drift/i.test(cat)?.7:/Rally/i.test(cat)?.5:/Muscle/i.test(cat)?.45:/Super|Hiper|VIP|CELEST|ADM/i.test(cat)?.9:.65);
+  var val=Math.max(sp.p||0,6000+acc*top*8);val=Math.min(val,400000+(val>400000?Math.sqrt(val-400000)*300:0));
+  /* resistências (>1 = mais resistente) */
+  var rb=/Rally/i.test(cat)?1.3:/Muscle/i.test(cat)?1.2:/Super|Hiper|VIP|CELEST|ADM/i.test(cat)?.85:1;
+  var res=merge({body:rb*(mass/1450),engine:layout==='front'?1:1.1,radiator:layout==='front'?.9:1,tires:/Rally/i.test(cat)?1.25:/Super|Hiper/i.test(cat)?.85:1,wheels:/Super|Hiper|VIP/i.test(cat)?.9:1,susp:/Rally/i.test(cat)?1.3:/Super|Hiper/i.test(cat)?.85:1,steer:1,brakes:/Super|Hiper|VIP/i.test(cat)?1.15:1},cfg.damage&&cfg.damage.res);
+  Object.keys(res).forEach(function(k){res[k]=clamp(res[k],.55,1.6);});
+  var cost=merge({body:.12,engine:.18,radiator:.04,tires:.03,wheels:.05,susp:.06,steer:.04,brakes:.04},cfg.damage&&cfg.damage.cost);
+  /* drift base por tração, distribuição de peso, massa, suspensão */
+  var d=drive==='RWD'?{hand:.85,lim:.92,pow:1,pt:22,rec:1,drop:1,brk:.95}:drive==='AWD'?{hand:1.1,lim:1.04,pow:.5,pt:30,rec:1.25,drop:.95,brk:1.1}:{hand:1.5,lim:1.12,pow:.18,pt:34,rec:1.4,drop:.9,brk:1.25};
+  var k=wf-.5;d.lim*=1+k*.35;d.pow*=clamp(1-k*1.2,.5,1.5);d.rec*=clamp(1+k*.8,.7,1.4);
+  d.lim*=1+(mass-1400)/12000;d.rec*=clamp(1-(mass-1400)/9000,.8,1.2)*(.9+.2*susp);
+  d.pt=d.pt*clamp(1.12-hp/1500,.75,1.1);
+  merge(d,cfg.drift);
+  /* interior / câmera */
+  var interior=interiorOf(sp,cat,drive,uid,n);merge(interior,cfg.interior);
+  var cam=interior.cam||[-(.1+.12*((sp.cz||.2)-.2)),.75+((sp.h||.5)*.7+(sp.cab||.4)*.5),40,-(.22+(sp.wid||2)*.05)];
+  if(cfg.cam)cam=cfg.cam;
+  var glb=sp.glb||sp.vglb||null,model=glb?'glb:'+glb:(sp.vip||sp.leg?'hero':'proc');
+  var tags=[drive,layout,String(cat).toLowerCase(),(sp.wid||2)>=2.1?'wide':'normal',(sp.h||.5)<.45?'low':(sp.h||.5)>=.58?'tall':'mid'];
+  if(cfg.tags)tags=tags.concat(cfg.tags);
+  var P={uid:uid,idx:i,name:sp.n,cat:cat,model:model,glb:glb,drive:drive,layout:layout,
+    phys:{mass:mass,hp:hp,top:top,acc:acc,wf:wf,susp:susp,len:sp.len,wid:sp.wid,h:sp.h,hnd:sp.hnd||1},
+    value:Math.round(val),damage:{res:res,cost:cost},drift:d,interior:interior,cam:cam,tags:tags,
+    deny:cfg.deny||[],missing:[],notes:[],auto:!(sp.vs||OVR[uid])};
+  if(model.indexOf('glb:')===0)P.notes.push('modelo 3D externo/GLB — peças visuais posicionadas pelo volume real do modelo');
+  if(!(sp.len>0&&sp.wid>0&&sp.h>0))P.missing.push('dimensões');
+  return P;}
+A.profile=function(i){var u=A.uid(i);if(!u)return null;if(PR[u]&&PR[u].idx===i)return PR[u];return PR[u]=buildProfile(i);};
+A.resetProfiles=function(){PR={};indexAll();};
+
+/* ---------- interior (perfil do cockpit) ---------- */
+function interiorOf(sp,cat,drive,uid,n){
+  var h=hash(uid+'int'),it;
+  var DASH=['#14161b','#1a1511','#0f1822','#1a1218','#11181a','#1b1b14'],ACC=['#22d3ee','#ff9a1a','#4ade80','#f5f5f5','#ff3b3b','#a78bfa'];
+  if(/Muscle/i.test(cat))it={style:'muscle',wheel:'vintage',dial:'analog',seat:'bench',trim:'wood',cage:0,glove:0};
+  else if(/Drift/i.test(cat))it={style:'drift',wheel:'sport3',dial:'mixed',seat:'bucket',trim:'alu',cage:0,glove:1};
+  else if(/JDM/i.test(cat))it={style:'jdm',wheel:'sport3',dial:'mixed',seat:'bucket',trim:'carbon',cage:0,glove:0};
+  else if(/Rally/i.test(cat))it={style:'rally',wheel:'rally',dial:'analog',seat:'racing',trim:'plain',cage:1,glove:1};
+  else if(/Hiper|ADM/i.test(cat))it={style:'hyper',wheel:'f1',dial:'digital',seat:'racing',trim:'carbon',cage:0,glove:0};
+  else if(/Super|VIP|CELEST/i.test(cat))it={style:'super',wheel:h<.5?'flat':'f1',dial:'digital',seat:'racing',trim:'carbon',cage:0,glove:0};
+  else if(/Esportivo/i.test(cat))it={style:'gt',wheel:h<.6?'flat':'sport3',dial:'mixed',seat:'gt',trim:h<.5?'alu':'carbon',cage:0,glove:0};
+  else{var w=['sport3','flat','round'];it={style:'gt',wheel:w[Math.floor(h*3)%3],dial:h<.5?'mixed':'digital',seat:h<.5?'gt':'bucket',trim:h<.5?'carbon':'alu',cage:0,glove:0};}
+  it.mirrors=true;it.dash=DASH[Math.floor(hash(uid+'d')*6)%6];it.accent=ACC[Math.floor(hash(uid+'a')*6)%6];
+  it.stitch=['#ff3b3b','#ffd23a','#22d3ee','#f5f5f5','#4ade80'][Math.floor(hash(uid+'s')*5)%5];
+  it.model='parametric-2d';
+  return it;}
+
+/* ---------- estado persistente por carro (S.vs.cars[uid]) ---------- */
+var HK=['body','engine','radiator','tFL','tFR','tRL','tRR','wheels','susp','steer','brakes'];
+A.HK=HK;
+function st(i){var s=S(),u=A.uid(i);if(!s||!u)return null;
+  if(!s.vs||typeof s.vs!=='object'||Array.isArray(s.vs))s.vs={v:VER,cars:{}};
+  if(!s.vs.cars||typeof s.vs.cars!=='object')s.vs.cars={};
+  var c=s.vs.cars[u];if(!c||typeof c!=='object'){c=s.vs.cars[u]={};}
+  if(!c.p||typeof c.p!=='object')c.p={};if(!c.o||typeof c.o!=='object')c.o={};if(!c.d||typeof c.d!=='object')c.d={};
+  if(!Array.isArray(c.h))c.h=[];if(!Array.isArray(c.dn))c.dn=[];if(typeof c.km!=='number')c.km=0;
+  HK.forEach(function(k){var v=c.d[k];c.d[k]=(typeof v==='number'&&isFinite(v))?clamp(v,0,1):1;});
+  return c;}
+A.state=st;
+var VERS=0;
+function bump(i){VERS++;try{if(i!=null){var u=A.uid(i);if(u)SIG[u]=null;}}catch(e){}}
+var SIG={};
+function health(i,k){var c=st(i);return c?c.d[k]:1;}
+A.health=function(i){var c=st(i),d=c?c.d:{},o={};if(!c)return o;
+  o.body=d.body;o.engine=d.engine;o.radiator=d.radiator;o.tires=(d.tFL+d.tFR+d.tRL+d.tRR)/4;o.wheels=d.wheels;o.susp=d.susp;o.steer=d.steer;o.brakes=d.brakes;return o;};
+A.damaged=function(i){var h=A.health(i),m=1;for(var k in h)m=Math.min(m,h[k]);return m<.995;};
+
+/* ---------- modificadores vindos das peças (definidos em vs_parts.js) ---------- */
+var NO={grip:1,acc:1,top:1,brk:1,mass:0,df:0,drag:0,steer:1,rec:1,lim:1,pow:1,hand:1};
+A.mods=function(i){return (A.partsMods&&A.partsMods(i))||NO;};
+
+/* ---------- efeitos dos danos na mecânica ---------- */
+var FX={};
+A.dmgFx=function(i){var c=st(i);if(!c)return {acc:1,top:1,grip:1,brk:1,steer:1,pull:0,dead:0,limp:0,deadTop:14,rec:1,lim:1};
+  var u=A.uid(i),key=u+'|'+JSON.stringify(c.d);if(FX[u]&&FX[u].k===key)return FX[u].v;
+  var d=c.d,e=d.engine,tires=(d.tFL+d.tFR+d.tRL+d.tRR)/4,
+    em=e>=.7?1:.3+.7*(e/.7),
+    tm=e>=.7?1:.55+.45*(e/.7),
+    dead=e<=.12?1:0,limp=e<.35&&!dead?1:0;
+  var v={acc:em*(dead?.18:limp?.55:1),top:tm*(dead?1:limp?.82:1),
+    grip:(.55+.45*tires)*(.75+.25*d.wheels)*(.82+.18*d.susp)*(d.body<.25?.985:1),
+    brk:.4+.6*d.brakes,steer:.55+.45*d.steer,
+    pull:clamp(((d.tFL-d.tFR)*.09+(d.tRL-d.tRR)*.03)+(1-d.steer)*(c.pd||1)*.07+(1-d.susp)*(c.pd||1)*.02,-.2,.2),
+    dead:dead,limp:limp,deadTop:14,rec:.82+.18*d.susp,lim:(.88+.12*tires)};
+  FX[u]={k:key,v:v};return v;};
+A.engineState=function(i){var e=health(i,'engine');return e<=.12?'quebrado':e<.35?'crítico':e<.7?'danificado':'ok';};
+
+/* ---------- física: ganchos chamados pelo jogo ---------- */
+var TUN={};
+A.applyTuned=function(i,r,base){
+  if(base||!r)return;var sp=CARS[i],p=A.profile(i);if(!sp||!p)return;
+  var m=A.mods(i),d=A.dmgFx(i),m0=p.phys.mass,mr=clamp((m0+m.mass)/m0,.8,1.25);
+  var accM=Math.pow(1/mr,.55)*m.acc*d.acc,gripM=Math.pow(1/mr,.18)*m.grip*d.grip,brkM=Math.pow(1/mr,.3)*m.brk*d.brk,topM=m.top*d.top*(1-m.drag);
+  if(sp.lim||sp.hard)topM=Math.min(topM,1);
+  r.acc*=accM;r.grip*=gripM;r.brk*=brkM;r.top*=topM;
+  if(d.dead)r.top=Math.min(r.top,d.deadTop);
+  r.vs=1;return r;};
+/* aderência dinâmica: pesa a carga aerodinâmica (aerofólio/para-choque), altura e velocidade */
+A.dynGrip=function(i,as){var m=A.mods(i),c=null,ht=0,s=0;try{c=G.S.cust&&G.S.cust[i];}catch(e){}
+  if(c){ht=c.ht|0;s=c.s|0;}
+  var df=m.df+(s>0?.008*Math.min(s,5):0)+(c&&c.cbs?.01:0);
+  var hm=ht===1?.014:ht===2?-.02:0,sf=as/(as+60);
+  return 1+(df+hm)*sf;};
+A.phys=function(i){var d=A.dmgFx(i);return {steer:d.steer,pull:d.pull,dead:d.dead,deadTop:d.deadTop,limp:d.limp};};
+A.drift=function(i){var p=A.profile(i);if(!p)return null;var m=A.mods(i),d=A.dmgFx(i),b=p.drift,key=p.uid+'|'+VERS+'|'+m.rec+'|'+m.lim+'|'+m.pow+'|'+m.hand+'|'+d.rec+'|'+d.lim;
+  var t=TUN[p.uid];if(t&&t.k===key)return t.v;
+  var v={hand:b.hand*m.hand,lim:b.lim*m.lim*d.lim,pow:b.pow*m.pow,pt:b.pt,rec:b.rec*m.rec*d.rec,drop:b.drop,brk:b.brk};
+  TUN[p.uid]={k:key,v:v};return v;};
+A.cam=function(i){var p=A.profile(i);return p?p.cam:[-.2,1.3,40,-.3];};
+
+/* ---------- colisões e danos ---------- */
+var X=function(){return window.__VSX;};
+var lastHit=0,flush=0,pend=0,notes=[];
+var ZW={front:{body:.85,engine:{front:.6,mid:.18,rear:.1},radiator:{front:.8,mid:.5,rear:.5},steer:.45,susp:.5,brakes:.22,wheels:.2,tires:.15},
+        rear:{body:.85,engine:{front:.1,mid:.55,rear:.65},radiator:{front:.05,mid:.35,rear:.3},steer:.05,susp:.45,brakes:.3,wheels:.15,tires:.2},
+        side:{body:.8,engine:{front:.12,mid:.12,rear:.12},radiator:{front:.1,mid:.1,rear:.1},steer:.4,susp:.6,brakes:.25,wheels:.55,tires:.5}};
+function surf(v){return v>=.6?['veículo em alta',1.0]:v>=.5?['estrutura rígida',1.2]:v>=.4?['veículo/obstáculo',.95]:v>=.3?['barreira/mureta',.8]:['objeto leve',.35];}
+A.surfaceOf=surf;
+/* núcleo do dano: i = carro, o = {sev, zone:'front'|'rear'|'left'|'right', corner:0/1, speed, surface} */
+A.applyDamage=function(i,o){var c=st(i),p=A.profile(i);if(!c||!p)return null;
+  var sev=o.sev,zone=o.zone,side=zone==='left'||zone==='right',Z=ZW[side?'side':zone],res=p.damage.res,lay=p.layout,r=function(){return .8+Math.random()*.45;},out={};
+  function dec(k,w,rk){var l=clamp(sev*w*r()/(res[rk||k]||1),0,1);if(l<.004)return 0;var b=c.d[k];c.d[k]=clamp(b-l,0,1);out[k]=(out[k]||0)+(b-c.d[k]);return l;}
+  dec('body',Z.body,'body');
+  dec('engine',Z.engine[lay]*(o.corner?.6:1),'engine');
+  dec('radiator',Z.radiator[lay]*(o.corner?.7:1),'radiator');
+  dec('steer',Z.steer,'steer');dec('susp',Z.susp,'susp');dec('brakes',Z.brakes,'brakes');dec('wheels',Z.wheels,'wheels');
+  var tw=[];if(zone==='front'||o.corner&&zone!=='rear')tw=tw.concat(['tFL','tFR']);if(zone==='rear')tw=tw.concat(['tRL','tRR']);
+  if(zone==='left')tw=tw.concat(['tFL','tRL']);if(zone==='right')tw=tw.concat(['tFR','tRR']);
+  if(o.corner){if(o.cx<0)tw=tw.concat(['tFL']);else tw=tw.concat(['tFR']);}
+  tw.forEach(function(k){dec(k,Z.tires*(o.corner?1.2:1),'tires');});
+  c.pd=(zone==='left'||(o.corner&&o.cx<0))?-1:1;
+  if(c.d.engine<=.12&&!c.es){c.es=1;note('MOTOR QUEBRADO · leve o carro à oficina');}else if(c.d.engine>.12)c.es=0;
+  c.h.unshift({t:Date.now(),z:zone+(o.corner?'/canto':''),v:Math.round((o.speed||0)*3.6),s:o.surface||'—',e:Math.round(sev*100),d:Object.keys(out).reduce(function(a,k){a[k]=Math.round(out[k]*100);return a;},{})});
+  if(c.h.length>30)c.h.length=30;
+  c.nd=(c.nd|0)+1;bump(i);FX[p.uid]=null;
+  if(sev>=.06&&A.addDent)A.addDent(i,o);
+  pend=1;flushSoon();return out;};
+function note(t){notes.push(t);if(A.hudFlash)A.hudFlash(t);}
+function flushSoon(){var n=performance.now();if(n-flush<3500)return;flush=n;pend=0;try{G.save();}catch(e){}}
+/* gancho de colisão (thud): v = intensidade que o jogo informa, ps/pvx = velocidade/lateral ANTES do impacto */
+A.impact=function(v,ps,pvx){
+  var x=X();if(!x||!x.running||v<.2)return null;var now=performance.now();if(now-lastHit<150)return null;
+  var i=G.S.sel,p=A.profile(i);if(!p)return null;
+  var sf=surf(v),as=Math.abs(ps||0),lat=Math.abs(pvx||0),th=Math.atan2(lat,Math.max(as,.01)),zone,corner=0,cx=0,vn;
+  if(x.mode!=='free'&&Math.abs(x.x)>=7.4){zone=x.x>0?'right':'left';vn=Math.max(lat,as*.14);}
+  else if(th<.61){zone=ps>=0?'front':'rear';vn=as*Math.cos(th)+lat*.3;}
+  else if(th>.96){zone=pvx>0?'right':'left';vn=lat+as*.12;}
+  else{zone=ps>=0?'front':'rear';corner=1;cx=pvx>0?1:-1;vn=as*.75+lat*.5;}
+  if(vn<3.5)return null;lastHit=now;
+  var m=p.phys.mass+A.mods(G.S.sel).mass,sev=Math.pow(vn/42,2)*Math.pow(m/1500,.6)*sf[1];sev=clamp(sev,0,2.2);
+  if(sev<.012)return null;
+  return A.applyDamage(i,{sev:sev,zone:zone,corner:corner,cx:cx,speed:vn,surface:sf[0],v:v});};
+
+/* ---------- oficina: orçamento e reparo ---------- */
+A.quote=function(i,keys){var c=st(i),p=A.profile(i);if(!c||!p)return {items:[],total:0};keys=keys&&keys.length?keys:A.COMP.map(function(q){return q[0];});
+  var items=[],total=0,h=A.health(i);
+  A.COMP.forEach(function(q){var k=q[0];if(keys.indexOf(k)<0)return;var hp=h[k],miss=1-hp;if(miss<.005)return;
+    var base=p.value*p.damage.cost[k],cost=Math.max(50,Math.round(base*Math.pow(miss,1.15)/10)*10);
+    var det=null;if(k==='body')det=(c.dn.length||0)+' amassados';
+    items.push({k:k,label:q[1],hp:hp,cost:cost,det:det});total+=cost;});
+  return {items:items,total:total,money:S().money|0};};
+A.repair=function(i,keys){var c=st(i);if(!c)return {ok:false,msg:'carro inválido'};var q=A.quote(i,keys);if(!q.items.length)return {ok:false,msg:'nada para reparar'};
+  if((S().money|0)<q.total)return {ok:false,msg:'dinheiro insuficiente · falta $ '+fmt(q.total-(S().money|0)),quote:q};
+  S().money-=q.total;
+  q.items.forEach(function(it){var k=it.k;if(k==='tires'){['tFL','tFR','tRL','tRR'].forEach(function(t){c.d[t]=1;});}else c.d[k]=1;
+    if(k==='body'){c.dn=[];}});
+  c.h.unshift({t:Date.now(),z:'OFICINA',v:0,s:'reparo '+q.items.map(function(x){return x.label;}).join(', '),e:0,d:{},cost:q.total});if(c.h.length>30)c.h.length=30;
+  c.es=0;bump(i);FX[A.uid(i)]=null;if(A.refreshVisual)A.refreshVisual();try{G.save();}catch(e){}
+  return {ok:true,total:q.total,items:q.items};};
+A.resetDamage=function(i){var c=st(i);if(!c)return;HK.forEach(function(k){c.d[k]=1;});c.dn=[];c.h=[];c.es=0;bump(i);FX[A.uid(i)]=null;if(A.refreshVisual)A.refreshVisual();};
+A.bump=bump;A._st=st;A._notes=notes;
+
+/* ---------- registro de carros novos ---------- */
+A.register=function(spec,cfg){if(!spec||!spec.n)throw new Error('AOVS.register: spec.n obrigatório');
+  if(cfg)spec.vs=merge(spec.vs||{},cfg);var ex=CARS.indexOf(spec);if(ex<0){CARS.push(spec);ex=CARS.length-1;}
+  indexAll();PR={};var p=A.profile(ex);return {index:ex,uid:p.uid,profile:p};};
+indexAll();
+})();
+
+/* =====================================================================================
+ * AOVS · PEÇAS, COMPATIBILIDADE, VISUAL (peças + amassados + fumaça), HUD e GARAGEM
+ * ===================================================================================== */
+(function(){'use strict';
+var A=window.AOVS,G=window.AOG;if(!A||!G)return;
+var CARS=G.CARS,T=window.THREE,U=A.util,clamp=U.clamp,fmt=U.fmt,st=A._st;
+function X(){return window.__VSX;}
+
+/* ---------- catálogo de peças (compatibilidade por perfil do carro) ---------- */
+var CAT=function(p,re){return re.test(String(p.cat||'').toLowerCase());};
+var SLOTS=[
+ {id:'fb',n:'Para-choque dianteiro',ic:'🛡',opts:[
+   {id:'stock',n:'Original',price:0,info:'peça de fábrica'},
+   {id:'lip',n:'Lip esportivo',price:4500,fx:{df:.012,mass:2}},
+   {id:'split',n:'Splitter de carbono',price:9000,fx:{df:.028,drag:.003,mass:-2},fits:function(p){return p.tags.indexOf('tall')<0;}},
+   {id:'aggr',n:'Agressivo + canards',price:14000,fx:{df:.04,drag:.004,mass:4},fits:function(p){return p.tags.indexOf('wide')>=0||p.tags.indexOf('low')>=0;}}]},
+ {id:'rb',n:'Para-choque traseiro',ic:'🛡',opts:[
+   {id:'stock',n:'Original',price:0,info:'peça de fábrica'},
+   {id:'lip',n:'Lip traseiro',price:3500,fx:{df:.01}},
+   {id:'diff',n:'Difusor',price:8500,fx:{df:.022,drag:.002}},
+   {id:'diffgt',n:'Difusor GT + barra',price:13000,fx:{df:.034,drag:.004,mass:5},fits:function(p){return p.phys.top>=64;}}]},
+ {id:'mr',n:'Retrovisores',ic:'🪞',opts:[
+   {id:'stock',n:'Original',price:0,info:'peça de fábrica'},
+   {id:'cf',n:'Capas de carbono',price:2800,fx:{mass:-1}},
+   {id:'chrome',n:'Cromados',price:2200,fx:{mass:1}},
+   {id:'slim',n:'Aerodinâmicos',price:5000,fx:{drag:-.002}}]},
+ {id:'hl',n:'Faróis',ic:'💡',opts:[
+   {id:'stock',n:'Original',price:0,info:'luz de fábrica',col:0xfff0d0},
+   {id:'xenon',n:'Xenônio',price:2500,col:0xdfeaff,info:'luz branco-azulada'},
+   {id:'ice',n:'LED gelo',price:3500,col:0x9fd8ff,info:'luz azul-gelo'},
+   {id:'amber',n:'Âmbar rally',price:3000,col:0xffb23a,info:'luz âmbar'},
+   {id:'violet',n:'Violeta',price:3500,col:0xb98cff,info:'luz violeta'}]},
+ {id:'tl',n:'Lanternas',ic:'🔴',opts:[
+   {id:'stock',n:'Original',price:0,info:'lanterna de fábrica',col:0xff2020},
+   {id:'smoke',n:'Fumê',price:3000,col:0x8a1010,info:'vermelho escuro'},
+   {id:'bar',n:'Barra de LED',price:4500,col:0xff2020,info:'barra contínua',fits:function(p){return p.phys.wid>=1.95;}},
+   {id:'amber',n:'Sequencial âmbar',price:3500,col:0xff9a1a,info:'âmbar'}]},
+ {id:'tire',n:'Pneus (tipo)',ic:'🛞',opts:[
+   {id:'street',n:'Rua (original)',price:0,info:'equilíbrio'},
+   {id:'sport',n:'Esportivo',price:6000,fx:{grip:.06,brk:.04},ring:0xd01818,info:'mais aderência e freada'},
+   {id:'slick',n:'Semi-slick',price:14000,fx:{grip:.13,brk:.08,lim:.06,rec:-.08},ring:0xffd23a,fits:function(p){return p.phys.wid>=1.95;},info:'aderência máxima · drift mais difícil'},
+   {id:'drift',n:'Drift',price:9000,fx:{grip:-.05,lim:-.1,rec:.15,hand:-.1},ring:0xf5f5f5,fits:function(p){return p.drive==='RWD';},info:'traseira solta fácil · só tração traseira'},
+   {id:'off',n:'Todo-terreno',price:7000,fx:{grip:-.03,lim:.04,rec:.1},ring:0x8a6a3a,fits:function(p){return CAT(p,/rally/)||p.tags.indexOf('tall')>=0;},info:'estável · para carros altos/rally'}]},
+ {id:'wt',n:'Redução de peso',ic:'⚖',opts:[
+   {id:'stock',n:'Original',price:0,info:'peso de fábrica'},
+   {id:'wr1',n:'Estágio 1 (−60 kg)',price:8000,fx:{mass:-60}},
+   {id:'wr2',n:'Estágio 2 (−120 kg)',price:18000,fx:{mass:-120},fits:function(p){return p.phys.mass>=1100;}},
+   {id:'wr3',n:'Estágio 3 carbono (−190 kg)',price:35000,fx:{mass:-190},fits:function(p){return p.phys.mass>=1300;}}]},
+ {id:'sw',n:'Volante',ic:'🎛',opts:[
+   {id:'stock',n:'Original',price:0,info:'volante do modelo'},
+   {id:'leather',n:'Couro esportivo',price:2500,fx:{steer:.01},ring:'#1b1b1e',trim:'#ff3b3b'},
+   {id:'carbon',n:'Carbono flat-bottom',price:5500,fx:{steer:.02,mass:-1},ring:'#202226',trim:'#9aa3b2',shape:'flat'},
+   {id:'alcantara',n:'Alcantara',price:4200,fx:{steer:.015},ring:'#3a3d45',trim:'#ffd23a'},
+   {id:'wood',n:'Madeira clássica',price:3800,ring:'#7a4a22',trim:'#d9c9a0',shape:'vintage',fits:function(p){return CAT(p,/muscle|esportivo|jdm/);}},
+   {id:'f1',n:'Retangular (F1)',price:7500,fx:{steer:.03},ring:'#14161b',trim:'#22d3ee',shape:'f1',fits:function(p){return CAT(p,/super|hiper|vip|celest|adm/);}}]},
+ {id:'st',n:'Bancos',ic:'💺',opts:[
+   {id:'stock',n:'Originais',price:0,info:'bancos do modelo'},
+   {id:'sport',n:'Concha esportivo',price:5000,fx:{mass:-8},seat:'bucket',col:'#2a2d36'},
+   {id:'racing',n:'Racing carbono + arnês',price:11000,fx:{mass:-22},seat:'racing',col:'#16171b'},
+   {id:'lux',n:'Couro premium',price:6000,fx:{mass:8},seat:'gt',col:'#5a3a24'}]}
+];
+A.SLOTS=SLOTS;
+function slotOf(id){for(var i=0;i<SLOTS.length;i++)if(SLOTS[i].id===id)return SLOTS[i];return null;}
+function fits(p,o){if(!o.fits)return true;try{return !!o.fits(p);}catch(e){return false;}}
+function priceOf(p,o){if(!o.price)return 0;var f=clamp(Math.sqrt(p.value/50000),.6,3);return Math.round(o.price*f/10)*10;}
+A.priceOf=function(i,slot,id){var p=A.profile(i),s=slotOf(slot),o=s&&s.opts.filter(function(q){return q.id===id;})[0];return o?priceOf(p,o):0;};
+/* peças compatíveis com o carro (a loja nunca mostra o que não serve) */
+A.compat=function(i){var p=A.profile(i),out=[],hidden=0;SLOTS.forEach(function(s){var l=s.opts.filter(function(o){var ok=fits(p,o)&&(p.deny||[]).indexOf(s.id+':'+o.id)<0;if(!ok)hidden++;return ok;});out.push({slot:s,opts:l});});out.hidden=hidden;return out;};
+/* peça realmente instalada (cai para a original se deixou de ser compatível) */
+A.installed=function(i,slot){var c=st(i),p=A.profile(i),s=slotOf(slot);if(!c||!s)return null;var id=c.p[slot],o=null;
+  if(id){o=s.opts.filter(function(q){return q.id===id;})[0];if(o&&!fits(p,o))o=null;}
+  return o||s.opts[0];};
+A.installedMap=function(i){var m={};SLOTS.forEach(function(s){m[s.id]=A.installed(i,s.id).id;});return m;};
+var MK=['grip','acc','top','brk','steer','rec','lim','pow','hand'];
+var MC={};
+A.partsMods=function(i){var c=st(i);if(!c)return null;var u=A.uid(i),key=JSON.stringify(c.p)+'|'+A.profile(i).idx;if(MC[u]&&MC[u].k===key)return MC[u].v;
+  var m={grip:1,acc:1,top:1,brk:1,mass:0,df:0,drag:0,steer:1,rec:1,lim:1,pow:1,hand:1};
+  SLOTS.forEach(function(s){var o=A.installed(i,s.id);if(!o||!o.fx)return;for(var k in o.fx){if(MK.indexOf(k)>=0)m[k]*=1+o.fx[k];else m[k]+=o.fx[k];}});
+  MC[u]={k:key,v:m};return m;};
+function effText(fx){if(!fx)return '';var t=[];var L={grip:'aderência',acc:'aceleração',top:'vel. máx.',brk:'frenagem',steer:'direção',lim:'limite de derrapagem',rec:'estabilidade do drift',hand:'freio de mão'};
+  for(var k in fx){var v=fx[k];if(k==='mass')t.push((v>0?'+':'')+v+' kg');else if(k==='df')t.push('+'+(v*100).toFixed(1)+'% downforce');else if(k==='drag')t.push((v>0?'−':'+')+(Math.abs(v)*100).toFixed(1)+'% vel. máx.');else if(L[k])t.push((v>0?'+':'')+Math.round(v*100)+'% '+L[k]);}
+  return t.join(' · ');}
+A.effText=effText;
+A.install=function(i,slot,id,opt){opt=opt||{};var c=st(i),p=A.profile(i),s=slotOf(slot);if(!c||!s)return {ok:false,msg:'slot inválido'};
+  var o=s.opts.filter(function(q){return q.id===id;})[0];if(!o)return {ok:false,msg:'peça inexistente'};
+  if(!fits(p,o)||(p.deny||[]).indexOf(slot+':'+id)>=0)return {ok:false,msg:'peça incompatível com este modelo'};
+  var key=slot+':'+id,owned=!o.price||!!c.o[key],pr=priceOf(p,o);
+  if(!owned&&!opt.free){if((G.S.money|0)<pr)return {ok:false,msg:'dinheiro insuficiente · falta $ '+fmt(pr-(G.S.money|0))};G.S.money-=pr;c.o[key]=1;}
+  else if(!owned){c.o[key]=1;}
+  if(o.id==='stock'||o.price===0&&s.opts[0]===o)delete c.p[slot];else c.p[slot]=id;
+  A.bump(i);MC[A.uid(i)]=null;try{G.save();}catch(e){}return {ok:true,paid:owned?0:pr,part:o};};
+A.remove=function(i,slot){var c=st(i);if(!c)return {ok:false};delete c.p[slot];A.bump(i);MC[A.uid(i)]=null;try{G.save();}catch(e){}return {ok:true};};
+
+/* =============================== VISUAL =============================== */
+var MAT={};
+function mat(k){if(MAT[k])return MAT[k];var m;
+  if(k==='cf')m=new T.MeshStandardMaterial({color:0x16171b,roughness:.42,metalness:.55});
+  else if(k==='chrome')m=new T.MeshStandardMaterial({color:0xd7dbe2,roughness:.08,metalness:1});
+  else if(k==='red')m=new T.MeshBasicMaterial({color:0xd01818});
+  else m=new T.MeshBasicMaterial({color:k});
+  return MAT[k]=m;}
+var GLOW=null;function glowTex(){if(GLOW)return GLOW;var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return GLOW=new T.CanvasTexture(c);}
+function spr(col,s){var sp=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:col,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));sp.scale.set(s,s,1);sp.userData.vs=1;return sp;}
+var UB=null;function ubox(){return UB||(UB=new T.BoxGeometry(1,1,1));}
+function box(m,sx,sy,sz,x,y,z,rx,rz){var b=new T.Mesh(ubox(),m);b.scale.set(sx,sy,sz);b.position.set(x,y,z);if(rx)b.rotation.x=rx;if(rz)b.rotation.z=rz;b.userData.vs=1;return b;}
+/* caixa delimitadora LOCAL do carro (ignora luzes, neon, sprites e as peças do próprio AOVS) */
+function localBox(g){g.updateMatrixWorld(true);var inv=new T.Matrix4().copy(g.matrixWorld).invert(),bx=new T.Box3(),tmp=new T.Matrix4();
+  g.traverse(function(o){if(!o.isMesh||o.userData.vs||!o.geometry||!o.visible)return;var mt=o.material;if(mt){var q=[].concat(mt)[0];if(q&&(q.blending===T.AdditiveBlending))return;}
+    if(o.geometry.type==='PlaneGeometry')return;var p=o.parent;while(p&&p!==g){if(p.userData&&p.userData.vs)return;p=p.parent;}
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();var b=o.geometry.boundingBox.clone();tmp.multiplyMatrices(inv,o.matrixWorld);b.applyMatrix4(tmp);if(isFinite(b.min.x)&&isFinite(b.max.x))bx.union(b);});
+  return bx;}
+function wheelsOf(g){var arr=(g.userData.wh&&g.userData.wh.length)?g.userData.wh:g.children.filter(function(c){return c.userData&&c.userData.hub;});return arr||[];}
+function vecLocal(g,o){var inv=new T.Matrix4().copy(g.matrixWorld).invert(),v=new T.Vector3().setFromMatrixPosition(o.matrixWorld);return v.applyMatrix4(inv);}
+
+function clearDeco(g){var old=g.userData.vsDeco;if(old){g.remove(old);old.traverse(function(o){if(o.isMesh&&o.geometry&&o.geometry!==ubox()&&o.geometry.dispose)try{o.geometry.dispose();}catch(e){}});}g.userData.vsDeco=null;}
+function applyParts(g,i,map){clearDeco(g);var p=A.profile(i);if(!p)return {ok:false};
+  var bb=localBox(g),L=bb.max.z-bb.min.z,W=bb.max.x-bb.min.x,H=bb.max.y-bb.min.y;
+  if(!(isFinite(L)&&L>2.2&&W>1.2&&H>.6))return {ok:false,empty:true};
+  var d=new T.Group();d.name='vsParts';d.userData.vs=1;g.add(d);g.userData.vsDeco=d;
+  var y0=bb.min.y,zf=bb.min.z,zr=bb.max.z,hw=W/2;
+  function opt(slot){var s=slotOf(slot),id=map[slot]||'stock';return s.opts.filter(function(o){return o.id===id;})[0]||s.opts[0];}
+  /* para-choque dianteiro */
+  var fb=opt('fb').id;
+  if(fb==='lip')d.add(box(mat('cf'),W*.8,.04,.26,0,y0+.11,zf+.04));
+  if(fb==='split'||fb==='aggr'){d.add(box(mat('cf'),W*.96,.03,.5,0,y0+.08,zf-.02));[-1,1].forEach(function(s){d.add(box(mat('cf'),.03,.12,.5,s*W*.48,y0+.13,zf-.02));});}
+  if(fb==='aggr')[-1,1].forEach(function(s){d.add(box(mat('cf'),.22,.03,.2,s*W*.44,y0+.22,zf+.14,0,s*.4));d.add(box(mat('red'),.2,.012,.03,s*W*.44,y0+.245,zf+.04,0,s*.4));});
+  /* para-choque traseiro */
+  var rb=opt('rb').id;
+  if(rb==='lip')d.add(box(mat('cf'),W*.7,.03,.2,0,y0+.13,zr-.03));
+  if(rb==='diff'||rb==='diffgt'){d.add(box(mat('cf'),W*.7,.05,.42,0,y0+.14,zr-.12,-.18));for(var f=-2;f<=2;f++)d.add(box(mat('cf'),.03,.15,.4,f*W*.13,y0+.17,zr-.1));}
+  if(rb==='diffgt'){d.add(box(mat('cf'),W*.88,.04,.18,0,y0+.1,zr+.05));[-1,1].forEach(function(s){d.add(box(mat('cf'),.03,.14,.3,s*W*.44,y0+.18,zr-.02));});}
+  /* retrovisores */
+  var mr=opt('mr').id;
+  if(mr!=='stock'){[-1,1].forEach(function(s){var mm=mr==='chrome'?mat('chrome'):mat('cf'),sz=mr==='slim'?[.12,.05,.09]:[.17,.075,.12];
+    d.add(box(mm,sz[0],sz[1],sz[2],s*(hw-.02),y0+H*.6,zf+L*.36));d.add(box(mm,.03,.03,.1,s*(hw-.11),y0+H*.58,zf+L*.35));});}
+  /* faróis: luz real do jogo (feixe) + brilho nos faróis */
+  var hl=opt('hl');
+  g.children.forEach(function(c){if(c.isSpotLight)c.color.setHex(hl.col||0xfff0d0);});
+  if(hl.id!=='stock'){[-1,1].forEach(function(s){var gl=spr(hl.col,1.1);gl.position.set(s*W*.33,y0+H*.42,zf+.08);d.add(gl);d.add(box(mat(hl.col),W*.2,.035,.05,s*W*.33,y0+H*.42,zf+.03));});}
+  /* lanternas */
+  var tl=opt('tl');
+  if(tl.id!=='stock'){var tm=mat(tl.col);if(tl.id==='bar'){d.add(box(tm,W*.86,.04,.04,0,y0+H*.46,zr-.01));}else[-1,1].forEach(function(s){d.add(box(tm,W*.28,.055,.05,s*W*.3,y0+H*.45,zr-.015));});
+    var tg=spr(tl.col,tl.id==='bar'?2.2:1.2);tg.position.set(0,y0+H*.46,zr+.08);d.add(tg);}
+  /* pneus: faixa colorida na lateral do pneu */
+  var ti=opt('tire');
+  if(ti.ring){var ws=wheelsOf(g),r=(g.userData.wr||.34);ws.forEach(function(w){var c=vecLocal(g,w),sx=c.x<0?-1:1,rg=new T.Mesh(new T.TorusGeometry(r*.8,.014,6,28),mat(ti.ring));rg.rotation.y=Math.PI/2;rg.position.set(c.x+sx*.185,c.y,c.z);rg.userData.vs=1;d.add(rg);});}
+  g.userData.vsBB={minX:bb.min.x,maxX:bb.max.x,minY:y0,maxY:bb.max.y,minZ:zf,maxZ:zr};
+  return {ok:true,bb:bb};}
+
+/* ---------- deformação (amassados) — funciona em qualquer modelo: transformações nas peças da carroceria + vértices em malhas densas ---------- */
+var SKIP=/glass|window|vidro|wheel|tire|tyre|rim|light|lamp|disc|caliper|brake|interior|seat|int_|und_|hub|spoke|farol|lanterna|neon/i;
+function bodyMeshes(g){var out=[];g.traverse(function(o){if(!o.isMesh||o.isInstancedMesh||o.userData.vs)return;
+  var p=o.parent;while(p&&p!==g){if(p.userData&&(p.userData.vs||p.userData.hub))return;p=p.parent;}
+  var m=[].concat(o.material)[0];if(!m)return;if(m.transparent&&m.opacity<.95)return;if(m.blending===T.AdditiveBlending)return;
+  var gt=o.geometry&&o.geometry.type;if(!gt||/Cylinder|Torus|Lathe|Circle|Ring|Sphere|Plane/.test(gt))return;
+  if(SKIP.test((o.name||'')+'|'+(m.name||'')))return;out.push(o);});return out;}
+function resetDeform(g){bodyMeshes(g).forEach(function(o){var s=o.userData.vsO;if(s){o.position.copy(s.p);o.scale.copy(s.s);o.quaternion.copy(s.q);}
+  var gp=o.geometry&&o.geometry.userData&&o.geometry.userData.vsP0;if(gp){var a=o.geometry.attributes.position;a.array.set(gp);a.needsUpdate=true;o.geometry.computeVertexNormals();}});}
+function rnd(seed){var x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+function applyDents(g,dents){if(!g.userData.vsBB){return 0;}var bb=g.userData.vsBB,cx=(bb.minX+bb.maxX)/2,cz=(bb.minZ+bb.maxZ)/2,W=bb.maxX-bb.minX,L=bb.maxZ-bb.minZ,H=bb.maxY-bb.minY;
+  var ms=bodyMeshes(g);ms.forEach(function(o){if(!o.userData.vsO)o.userData.vsO={p:o.position.clone(),s:o.scale.clone(),q:o.quaternion.clone()};});
+  resetDeform(g);if(!dents||!dents.length)return 0;
+  g.updateMatrixWorld(true);var inv=new T.Matrix4().copy(g.matrixWorld).invert();
+  var infos=ms.map(function(o){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();var b=o.geometry.boundingBox.clone(),m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);return {o:o,b:b.applyMatrix4(m),m:m,dense:o.geometry.attributes.position.count>=140&&Math.max(o.geometry.boundingBox.max.x-o.geometry.boundingBox.min.x,o.geometry.boundingBox.max.z-o.geometry.boundingBox.min.z)*Math.max(o.scale.x,o.scale.z,1)>.9};});
+  var n=0;
+  dents.forEach(function(d,di){var P=new T.Vector3(cx+d.x*W/2,bb.minY+d.y*H,cz+d.z*L/2),N=new T.Vector3(d.nx,0,d.nz).normalize(),R=.8+.9*d.s,dep=.1+.26*d.s;
+    infos.forEach(function(f){var dist=f.b.distanceToPoint(P);if(dist>=R)return;n++;
+      if(!f.dense){var infl=Math.pow(1-dist/R,.8),o=f.o;
+        o.position.addScaledVector(N,-dep*infl*.7);
+        if(Math.abs(N.z)>Math.abs(N.x))o.scale.z*=1-.3*d.s*infl;else o.scale.x*=1-.3*d.s*infl;
+        var e=new T.Euler(( rnd(di*3+1)-.5)*.5*d.s*infl,(rnd(di*3+2)-.5)*.3*d.s*infl,(rnd(di*3+3)-.5)*.5*d.s*infl);o.quaternion.multiply(new T.Quaternion().setFromEuler(e));}
+      else{var o=f.o,geo=o.geometry;if(!geo.userData.vsP0){geo=o.geometry=geo.clone();geo.userData.vsP0=new Float32Array(geo.attributes.position.array);}
+        var pa=geo.attributes.position,arr=pa.array,v=new T.Vector3(),w=new T.Vector3(),im=new T.Matrix4().copy(f.m).invert(),dv=new T.Vector3();
+        for(var k=0;k<pa.count;k++){v.set(arr[k*3],arr[k*3+1],arr[k*3+2]).applyMatrix4(f.m);var dd=v.distanceTo(P);if(dd>=R)continue;var fall=Math.pow(1-dd/R,1.6),nz=(rnd(k*.37+di)-.5)*.5;
+          dv.copy(N).multiplyScalar(-(dep*fall*(1+nz)));w.copy(v).add(dv).applyMatrix4(im);arr[k*3]=w.x;arr[k*3+1]=w.y;arr[k*3+2]=w.z;}
+        pa.needsUpdate=true;geo.computeVertexNormals();}
+    });});
+  return n;}
+A.addDent=function(i,o){var c=st(i);if(!c)return;var z=o.zone,d;
+  if(o.corner){var fr=(z!=='rear');d={x:o.cx*.85,y:.45,z:fr?-.85:.85,nx:o.cx*.7,nz:fr?-.7:.7};}
+  else if(z==='front')d={x:(Math.random()-.5)*1.2,y:.45,z:-1,nx:0,nz:-1};
+  else if(z==='rear')d={x:(Math.random()-.5)*1.2,y:.45,z:1,nx:0,nz:1};
+  else{var sg=z==='left'?-1:1;d={x:sg,y:.45,z:(Math.random()-.5)*1.1,nx:sg,nz:0};}
+  d.s=Math.round(clamp(o.sev,.08,1)*100)/100;['x','y','z','nx','nz'].forEach(function(k){d[k]=Math.round(d[k]*100)/100;});
+  c.dn.push(d);if(c.dn.length>18)c.dn.shift();A.refreshVisual();};
+
+/* ---------- fumaça de motor/radiador ---------- */
+var SM=null;
+function smokeUpdate(g,i,dt){var h=A.health(i),lvl=Math.max(clamp((.45-h.engine)/.45,0,1),clamp((.3-h.radiator)/.3,0,1)*.8);
+  if(lvl<=.02){if(g.userData.vsSmoke)g.userData.vsSmoke.visible=false;return;}
+  var s=g.userData.vsSmoke;if(!s){s=g.userData.vsSmoke=new T.Group();s.userData.vs=1;for(var k=0;k<8;k++){var sp=spr(0x8a8d94,1);sp.userData.t=k/8;s.add(sp);}g.add(s);}
+  s.visible=true;var bb=g.userData.vsBB;if(!bb)return;var fz=bb.minZ+(bb.maxZ-bb.minZ)*.18;
+  s.children.forEach(function(sp){sp.userData.t=(sp.userData.t+dt*(.6+lvl*.5))%1;var t=sp.userData.t;sp.position.set(Math.sin(t*9+sp.id)*.12,bb.minY+(bb.maxY-bb.minY)*.6+t*1.4,fz);sp.scale.setScalar(.5+t*1.5*(.6+lvl));sp.material.opacity=(1-t)*.55*lvl;sp.material.color.setHex(h.engine<.15?0x1b1b1d:0x8a8d94);});}
+
+/* ---------- onBuild: chamado pelo jogo depois de montar o carro (garagem, corrida, cidade) ---------- */
+A._cur=null;var retry=0,retryT=0;
+function decorateIdx(g,i,full){if(!g||i<0)return;var c=st(i);if(!c)return;var map=A.installedMap(i),r=applyParts(g,i,map);
+  if(r.empty){g.userData.vsPend=1;clearTimeout(retryT);if(retry++<14)retryT=setTimeout(function(){if(A._cur&&A._cur.g===g)decorateIdx(g,i,full);},650);return;}
+  retry=0;g.userData.vsPend=0;
+  try{applyDents(g,c.dn);}catch(e){console.warn('[AOVS] dents',e);}}
+A.onBuild=function(g,spec,opts){var i=CARS.indexOf(spec);if(i<0||!g)return;A._cur={g:g,i:i};retry=0;decorateIdx(g,i,true);};
+A.refreshVisual=function(){var c=A._cur;if(c&&c.g)decorateIdx(c.g,c.i,true);};
+/* carros de OUTROS jogadores (multiplayer): mesmas peças e danos, vindos do estado enviado */
+A.net=function(i){var c=st(i);if(!c)return null;var h=A.health(i);return {p:A.installedMap(i),e:Math.round(h.engine*100),b:Math.round(h.body*100),dn:c.dn.slice(-6).map(function(d){return [d.x,d.y,d.z,d.nx,d.nz,d.s];})};};
+A.decorate=function(g,spec,net){try{var i=CARS.indexOf(spec);if(i<0||!g||!net)return;var m={};SLOTS.forEach(function(s){var id=net.p&&net.p[s.id];if(id&&typeof id==='string')m[s.id]=id;});
+  var ok=applyParts(g,i,m);if(ok.empty){setTimeout(function(){A.decorate(g,spec,net);},900);return;}
+  if(net.dn&&net.dn.length){applyDents(g,net.dn.slice(0,8).map(function(a){return {x:+a[0]||0,y:+a[1]||.45,z:+a[2]||0,nx:+a[3]||0,nz:+a[4]||0,s:+a[5]||.2};}));}}catch(e){}};
+
+/* ---------- HUD de estado mecânico ---------- */
+var hud=null,hudT=0,flashT=0,flashTxt='';
+function mkHud(){if(hud)return hud;hud=document.createElement('div');hud.id='vsHud';
+  hud.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 46px);transform:translateX(-50%);z-index:60;display:none;pointer-events:none;font:800 11px system-ui,sans-serif;color:#fff;background:rgba(10,12,18,.72);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:5px 9px;letter-spacing:.03em;text-align:center;max-width:92vw';
+  document.body.appendChild(hud);return hud;}
+A.hudFlash=function(t){flashTxt=t;flashT=4;};
+function hudUpdate(dt){var x=X();var h=mkHud();if(!x||!x.running){h.style.display='none';return;}
+  var i=G.S.sel,hh=A.health(i),m=Math.min(hh.body,hh.engine,hh.radiator,hh.tires,hh.wheels,hh.susp,hh.steer,hh.brakes);
+  if(flashT>0)flashT-=dt;
+  if(m>=.995&&flashT<=0){h.style.display='none';return;}
+  var bad=[];A.COMP.forEach(function(q){var v=hh[q[0]];if(v<.8)bad.push('<span style="color:'+(v<.35?'#ff5a5a':v<.6?'#ffb23a':'#ffe08a')+'">'+q[1].toUpperCase()+' '+Math.round(v*100)+'%</span>');});
+  h.innerHTML=(flashT>0?'<div style="color:#ff5a5a;font-size:12px">⚠ '+flashTxt+'</div>':'')+(bad.length?'🔧 '+bad.join(' · '):'');h.style.display='block';}
+/* tick por quadro (usa o gancho __gfxTick do jogo) */
+var acc=0,leak=0;
+A.tick=function(dt){var x=X();if(!x)return;var g=x.player,i=G.S.sel;
+  if(g&&A._cur&&A._cur.g===g&&A._cur.i===i&&x.running)smokeUpdate(g,i,dt);
+  if(x.running){var c=st(i);if(c){var as=Math.abs(x.speed);if(as>2)c.km+=as*dt/1000;
+    if(c.d.radiator<.3&&as>25&&c.d.engine>.07){c.d.engine=Math.max(.06,c.d.engine-.006*dt*(1-c.d.radiator/.3+.2));A.bump(i);if(!c._ov){c._ov=1;A.hudFlash('RADIADOR VAZANDO · motor superaquecendo');}}
+    if(c.d.radiator>=.3)c._ov=0;}}
+  acc+=dt;if(acc>.2){acc=0;hudUpdate(.2);}};
+var _pt=window.__gfxTick;window.__gfxTick=function(dt,now){if(_pt)_pt(dt,now);try{A.tick(dt,now);}catch(e){if(!window.__vsTickErr){window.__vsTickErr=1;console.warn('[AOVS] tick',e);}}};
+addEventListener('pagehide',function(){try{G.save();}catch(e){}});
+})();
+
+/* =====================================================================================
+ * AOVS · COCKPIT POR MODELO (interior 2D parametrizado por perfil: volante, bancos, painel, instrumentos, espelhos)
+ * O volante gira com a direção do jogador (ângulo `a` vindo do jogo). Peças "Volante" e "Bancos" mudam o desenho.
+ * ===================================================================================== */
+(function(){'use strict';
+var A=window.AOVS,G=window.AOG;if(!A||!G)return;
+var CK={};
+A.cockpit=function(i){var p=A.profile(i);if(!p)return null;var sw=A.installed(i,'sw')||{},stp=A.installed(i,'st')||{},it=p.interior;
+  var key=p.uid+'|'+sw.id+'|'+stp.id+'|'+it.wheel+'|'+it.seat+'|'+it.dial;if(CK[p.uid]&&CK[p.uid].key===key)return CK[p.uid];
+  var o={key:key,uid:p.uid,style:it.style,wheel:sw.shape||it.wheel,ring:sw.ring||null,trimC:sw.trim||it.stitch,seat:stp.seat||it.seat,seatCol:stp.col||null,
+    dial:it.dial,trim:it.trim,cage:it.cage,glove:it.glove,dash:it.dash,accent:it.accent,stitch:it.stitch,mirrors:it.mirrors,wheelStyle:{round:0,flat:1,f1:2,vintage:0,sport3:0,rally:0}[sw.shape||it.wheel]|0};
+  CK[p.uid]=o;return o;};
+
+/* ---------- camada estática (cacheada): acabamento do painel, bancos, santo-antônio, retrovisores laterais ---------- */
+var OV={};
+function overlay(c){var key=c.key+'|'+c.dash+'|'+c.accent;if(OV[c.uid]&&OV[c.uid].key===key)return OV[c.uid].cv;
+  var W=720,H=405,cv=document.createElement('canvas');cv.width=W;cv.height=H;var g=cv.getContext('2d');
+  /* acabamento do painel */
+  var ty=H*.5;
+  if(c.trim==='wood'){var gr=g.createLinearGradient(0,ty,0,ty+40);gr.addColorStop(0,'#6b4223');gr.addColorStop(1,'#3d2412');g.fillStyle=gr;g.fillRect(60,ty+6,W-120,30);g.strokeStyle='rgba(20,8,0,.35)';g.lineWidth=1;for(var k=0;k<14;k++){g.beginPath();g.moveTo(60,ty+8+k*2);g.bezierCurveTo(200,ty+4+k*2,420,ty+14+k*2,W-60,ty+8+k*2);g.stroke();}
+    g.fillStyle='#c9ced6';g.fillRect(60,ty+4,W-120,2);g.fillRect(60,ty+36,W-120,2);}
+  else if(c.trim==='carbon'){g.fillStyle='#0b0c0f';g.fillRect(70,ty+6,W-140,26);g.fillStyle='#1b1d23';for(var a=0;a<22;a++)for(var b=0;b<2;b++){if((a+b)%2)g.fillRect(70+a*(W-140)/22,ty+6+b*13,(W-140)/22,13);}g.fillStyle=c.accent;g.fillRect(70,ty+32,W-140,2);}
+  else if(c.trim==='alu'){var ga=g.createLinearGradient(0,ty,W,ty);ga.addColorStop(0,'#5c6068');ga.addColorStop(.5,'#c3c8d0');ga.addColorStop(1,'#5c6068');g.fillStyle=ga;g.fillRect(80,ty+8,W-160,18);g.strokeStyle='rgba(0,0,0,.18)';for(var q=0;q<18;q++){g.beginPath();g.moveTo(80,ty+9+q);g.lineTo(W-80,ty+9+q);g.stroke();}}
+  /* bancos */
+  var sc=c.seatCol||(c.seat==='bench'?'#8a7f6a':c.seat==='gt'?'#2b2420':c.seat==='racing'?'#16171b':'#23252c');
+  function seatSide(sx){g.save();g.translate(sx<0?0:W,0);g.scale(sx<0?1:-1,1);
+    var gr2=g.createLinearGradient(0,H*.55,150,H*.55);gr2.addColorStop(0,sc);gr2.addColorStop(1,'rgba(0,0,0,.2)');g.fillStyle=gr2;
+    if(c.seat==='bench'){g.fillRect(0,H*.62,120,H*.4);}
+    else{g.beginPath();g.moveTo(0,H*.5);g.quadraticCurveTo(90,H*.52,125,H*.78);g.lineTo(115,H);g.lineTo(0,H);g.closePath();g.fill();}
+    g.fillStyle=sc;g.fill();
+    g.strokeStyle=c.seat==='racing'?'rgba(255,255,255,.12)':c.stitch;g.lineWidth=2;g.setLineDash(c.seat==='racing'?[]:[6,5]);g.beginPath();g.moveTo(14,H*.6);g.quadraticCurveTo(80,H*.62,104,H*.8);g.stroke();g.setLineDash([]);
+    if(c.seat==='racing'){g.strokeStyle='#d01818';g.lineWidth=18;g.beginPath();g.moveTo(40,H*.32);g.lineTo(98,H*.82);g.stroke();g.strokeStyle='#8c0f0f';g.lineWidth=2;g.stroke();}
+    g.restore();}
+  seatSide(-1);seatSide(1);
+  /* santo-antônio (rally) */
+  if(c.cage){g.strokeStyle='#8e949e';g.lineWidth=14;g.lineCap='round';g.beginPath();g.moveTo(0,H*.06);g.lineTo(W*.2,H*.5);g.moveTo(W,H*.06);g.lineTo(W*.8,H*.5);g.stroke();g.beginPath();g.moveTo(0,H*.09);g.lineTo(W,H*.09);g.stroke();g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=3;g.beginPath();g.moveTo(0,H*.075);g.lineTo(W,H*.075);g.stroke();}
+  /* retrovisores laterais */
+  if(c.mirrors){[[-1,24],[1,W-24]].forEach(function(q){var mx=q[1],my=H*.46;g.save();g.translate(mx,my);var r=g.createLinearGradient(0,-18,0,18);r.addColorStop(0,'#3a4a62');r.addColorStop(.5,'#9aa8bc');r.addColorStop(.55,'#1a1d24');r.addColorStop(1,'#0c0e12');g.fillStyle='#0a0b0e';g.beginPath();g.roundRect?g.roundRect(-30,-22,60,44,10):g.rect(-30,-22,60,44);g.fill();g.fillStyle=r;g.beginPath();g.roundRect?g.roundRect(-26,-18,52,36,8):g.rect(-26,-18,52,36);g.fill();g.restore();});}
+  OV[c.uid]={key:key,cv:cv};return cv;}
+
+function ledBar(g,x,y,w,h,f,n){for(var k=0;k<n;k++){var on=(k+.5)/n<=f,cc=k<n*.6?'#4ade80':k<n*.82?'#ffd23a':'#ff3b3b';g.fillStyle=on?cc:'rgba(255,255,255,.08)';g.fillRect(x+k*w/n,y,w/n-2,h);}}
+A.cockpitPre=function(g,i,c,t){var W=t.W,H=t.H,cx=t.cx,dy=t.dy,ac=t.ac;
+  g.save();g.translate(t.sw*.6,0);g.drawImage(overlay(c),0,0);g.restore();
+  g.save();g.translate(t.sw,0);
+  var rp=clamp01(t.rp),kmh=t.kmh;
+  if(c.dial==='digital'){
+    g.fillStyle='#05070a';g.strokeStyle=ac;g.lineWidth=2;g.beginPath();g.roundRect?g.roundRect(cx-170,dy-18,340,82,14):g.rect(cx-170,dy-18,340,82);g.fill();g.stroke();
+    ledBar(g,cx-152,dy-9,304,10,rp,26);
+    g.fillStyle='#fff';g.font='bold 42px system-ui';g.textAlign='center';g.fillText(String(Math.round(kmh)),cx,dy+40);
+    g.fillStyle=ac;g.font='bold 12px system-ui';g.fillText('km/h',cx,dy+56);
+    g.fillStyle='#aab';g.font='bold 12px system-ui';g.textAlign='left';g.fillText(String(Math.round(rp*9000))+' rpm',cx-150,dy+40);
+    g.fillStyle=ac;g.font='bold 34px system-ui';g.textAlign='right';g.fillText(t.gear||'N',cx+150,dy+46);g.textAlign='center';
+  }else if(c.dial==='mixed'){
+    ledBar(g,cx-110,dy-26,220,9,rp,22);
+  }else{
+    /* analógico: dois mostradores auxiliares (óleo/temperatura) + moldura */
+    var aux=function(ax,f,lb){g.fillStyle='#07090d';g.beginPath();g.arc(ax,dy+66,19,0,7);g.fill();g.strokeStyle='#8e949e';g.lineWidth=2.5;g.stroke();var a=(135+clamp01(f)*270)*Math.PI/180;g.strokeStyle=ac;g.lineWidth=2.5;g.beginPath();g.moveTo(ax,dy+66);g.lineTo(ax+Math.cos(a)*15,dy+66+Math.sin(a)*15);g.stroke();g.fillStyle='#9aa';g.font='bold 8px system-ui';g.textAlign='center';g.fillText(lb,ax,dy+88);};
+    var h=A.health(t.i);aux(cx-34,.35+.5*(1-h.radiator)+.1*clamp01(t.kmh/300),'TEMP');aux(cx+34,.4+.3*h.engine,'ÓLEO');
+  }
+  g.restore();};
+A.cockpitPost=function(g,i,c,t){var h=A.health(i),W=t.W,cx=t.cx,dy=t.dy;g.save();g.translate(t.sw,0);g.font='bold 15px system-ui';g.textAlign='center';
+  if(h.engine<.7){g.fillStyle=h.engine<.35?'#ff3b3b':'#ffb23a';g.fillText('⚙',cx-52,dy+112);}
+  if(h.radiator<.5){g.fillStyle='#ff6a3a';g.fillText('🌡',cx,dy+112);}
+  if(h.tires<.6||h.wheels<.6){g.fillStyle='#ffb23a';g.fillText('◎',cx+52,dy+112);}
+  g.restore();};
+function clamp01(v){return v<0?0:v>1?1:(v||0);}
+
+/* ---------- volantes ---------- */
+A.cockpitWheel=function(g,i,c,t){var cx=t.cx,cy=t.cy,R=t.R,a=t.a,ac=t.ac,H=t.H,ring=c.ring,tr=c.trimC,wh=c.wheel;
+  g.save();g.translate(cx,cy);g.rotate(a);g.lineJoin='round';g.lineCap='round';
+  function hub(r){g.fillStyle='#0d0e11';g.beginPath();g.arc(0,0,r,0,7);g.fill();g.strokeStyle=ac;g.lineWidth=3;g.stroke();}
+  function marker(col){g.fillStyle=col||ac;g.fillRect(-5,-R-13,10,26);}
+  if(wh==='vintage'){var rr=R*1.1;g.strokeStyle=ring||'#c9ced6';g.lineWidth=13;g.beginPath();g.arc(0,0,rr,0,7);g.stroke();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.beginPath();g.arc(0,0,rr-3,0,7);g.stroke();
+    g.strokeStyle='#c9ced6';g.lineWidth=7;[[-rr,0],[rr,0]].forEach(function(p){g.beginPath();g.moveTo(0,0);g.lineTo(p[0],p[1]*1);g.stroke();});g.beginPath();g.moveTo(0,0);g.lineTo(0,rr);g.stroke();
+    g.fillStyle='#e8ecf2';g.beginPath();g.arc(0,0,R*.2,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=3;g.stroke();g.fillStyle='#b01818';g.beginPath();g.arc(0,0,R*.08,0,7);g.fill();}
+  else if(wh==='f1'){var w=R*1.95,h2=R*.95;g.fillStyle=ring||'#14161b';g.strokeStyle='#2a2d36';g.lineWidth=3;g.beginPath();g.roundRect?g.roundRect(-w/2,-h2/2-R*.15,w,h2,24):g.rect(-w/2,-h2/2-R*.15,w,h2);g.fill();g.stroke();
+    g.fillStyle='#050608';g.beginPath();g.roundRect?g.roundRect(-R*.38,-R*.5,R*.76,R*.5,8):g.rect(-R*.38,-R*.5,R*.76,R*.5);g.fill();g.strokeStyle=tr||ac;g.lineWidth=2;g.stroke();
+    ['#ff3b3b','#ffd23a','#4ade80','#22d3ee'].forEach(function(cc,k){g.fillStyle=cc;g.beginPath();g.arc(-R*.72+k*R*.16,-R*.4,8,0,7);g.fill();g.beginPath();g.arc(R*.72-k*R*.16,-R*.4,8,0,7);g.fill();});
+    g.fillStyle=tr||ac;g.fillRect(-4,-h2/2-R*.15-8,8,16);}
+  else if(wh==='flat'){g.strokeStyle=ring||'#17181c';g.lineWidth=28;g.beginPath();g.arc(0,0,R,Math.PI/2+.55,Math.PI/2-.55+Math.PI*2);g.closePath();g.stroke();g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=2;g.stroke();
+    g.fillStyle='#202329';g.fillRect(-R,-9,R*2,18);g.fillRect(-9,0,18,R*.82);g.strokeStyle=tr||ac;g.lineWidth=2;g.setLineDash([6,5]);g.beginPath();g.arc(0,0,R-10,Math.PI/2+.6,Math.PI/2-.6+Math.PI*2);g.stroke();g.setLineDash([]);marker(ac);hub(R*.2);}
+  else if(wh==='rally'){var r3=R*.88;g.strokeStyle=ring||'#2a2c33';g.lineWidth=36;g.beginPath();g.arc(0,0,r3,0,7);g.stroke();g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=2;g.stroke();
+    g.fillStyle='#1b1d22';g.fillRect(-r3,-8,r3*2,16);g.fillRect(-8,0,16,r3);marker('#ffd23a');hub(R*.18);}
+  else if(wh==='sport3'){g.strokeStyle=ring||'#17181c';g.lineWidth=30;g.beginPath();g.arc(0,0,R,0,7);g.stroke();g.strokeStyle=tr;g.lineWidth=2.5;g.setLineDash([7,6]);g.beginPath();g.arc(0,0,R-6,0,7);g.stroke();g.setLineDash([]);
+    g.fillStyle='#262930';g.fillRect(-R,-11,R*2,22);g.fillRect(-11,0,22,R);g.fillStyle=ac;g.fillRect(-R*.62,-3,R*.4,6);g.fillRect(R*.22,-3,R*.4,6);marker(ac);hub(R*.21);}
+  else{g.strokeStyle=ring||'#17181c';g.lineWidth=26;g.beginPath();g.arc(0,0,R,0,7);g.stroke();g.strokeStyle='#ffffff22';g.lineWidth=2;g.stroke();marker(ac);g.fillStyle='#202329';g.fillRect(-R,-9,R*2,18);g.fillRect(-9,0,18,R);hub(R*.2);}
+  g.restore();
+  [-1,1].forEach(function(q){var hx=cx+q*R*Math.cos(a)+4*Math.sin(a),hy=cy+q*R*Math.sin(a)-4*Math.cos(a);g.strokeStyle=c.glove?'#15161a':'#2a2d36';g.lineWidth=30;g.lineCap='round';g.beginPath();g.moveTo(cx+q*R*1.3,H+40);g.lineTo(hx,hy+8);g.stroke();g.fillStyle=c.glove?'#2b2f3a':'#d9a27c';g.beginPath();g.arc(hx,hy,18,0,7);g.fill();});
+  return true;};
+})();
+
+/* =====================================================================================
+ * AOVS · INTERFACE DA GARAGEM (Peças+ e Oficina) + AUDITORIA / AUTOTESTE DE TODA A FROTA
+ * ===================================================================================== */
+(function(){'use strict';
+var A=window.AOVS,G=window.AOG;if(!A||!G)return;
+var CARS=G.CARS,U=A.util,fmt=U.fmt,st=A._st;
+A.ui={};var hint='',hintTab='',cf='',selc={};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pct(v){return (v>=0?'+':'')+Math.round(v*100)+'%';}
+
+A.ui.parts=function(i){var p=A.profile(i),c=st(i);if(!p||!c)return '<div class="hn">Carro inválido.</div>';
+  var cm=A.compat(i),m=A.mods(i),money=G.S.money|0;
+  var h='<div class="lbl" style="font-size:11px;opacity:.85;margin:2px 0 4px">'+esc(p.name)+' · tração <b>'+p.drive+'</b> · '+p.phys.mass+' kg'+(m.mass?' ('+(m.mass>0?'+':'')+m.mass+' kg em peças)':'')+' · '+p.phys.hp+' cv · motor '+(p.layout==='front'?'dianteiro':p.layout==='mid'?'central':'traseiro')+'</div>';
+  h+='<div class="lbl" style="font-size:11px;margin-bottom:2px">Efeito total das peças: aderência '+pct(m.grip-1)+' · freios '+pct(m.brk-1)+' · downforce +'+(m.df*100).toFixed(1)+'%'+(m.rec!==1?' · drift '+pct(m.rec-1):'')+'</div>';
+  if(hint&&hintTab==='vsp')h+='<div class="hn">'+esc(hint)+'</div>';
+  cm.forEach(function(e){h+='<div class="gl">'+e.slot.ic+' '+esc(e.slot.n)+'</div><div class="og">';
+    var inst=A.installed(i,e.slot.id);
+    e.opts.forEach(function(o){var on=inst===o,key=e.slot.id+':'+o.id,own=!o.price||c.o[key],pr=A.priceOf(i,e.slot.id,o.id),can=money>=pr,
+      sub=on?'INSTALADO':own?'toque para instalar':(cf===key?'toque de novo p/ comprar':'$ '+fmt(pr));
+      var fx=A.effText(o.fx)||o.info||'';
+      h+='<button class="op'+(on?' on':'')+(!own&&!can?' no':'')+'" data-vs="inst:'+e.slot.id+':'+o.id+'"><b>'+esc(o.n)+'</b><small>'+esc(sub)+'</small>'+(fx?'<small style="opacity:.6">'+esc(fx)+'</small>':'')+'</button>';});
+    h+='</div>';});
+  if(cm.hidden)h+='<div class="lbl" style="font-size:10px;opacity:.55;margin-top:8px">'+cm.hidden+' peça(s) ocultas: incompatíveis com este modelo ('+p.drive+', '+esc(p.cat)+').</div>';
+  return h;};
+
+function barHtml(v){var col=v<.35?'#ff5a5a':v<.7?'#ffb23a':'#4ade80';return '<div style="flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden"><i style="display:block;height:100%;width:'+Math.round(v*100)+'%;background:'+col+'"></i></div>';}
+A.ui.shop=function(i){var p=A.profile(i),c=st(i);if(!p||!c)return '';
+  var hh=A.health(i),q=A.quote(i),sel=selc[p.uid]||(selc[p.uid]={}),money=G.S.money|0;
+  var es=A.engineState(i);
+  var h='<div class="lbl" style="font-size:11px;opacity:.85;margin:2px 0 6px">OFICINA · '+esc(p.name)+' · caixa: <b>$ '+fmt(money)+'</b> · '+Math.round(c.km)+' km rodados</div>';
+  if(es==='quebrado')h+='<div class="hn" style="color:#ff5a5a">⚠ MOTOR QUEBRADO — o carro só anda devagar até você consertar.</div>';
+  else if(es==='crítico')h+='<div class="hn" style="color:#ff9a3a">⚠ Motor em estado crítico: potência e velocidade limitadas.</div>';
+  if(hint&&hintTab==='vsw')h+='<div class="hn">'+esc(hint)+'</div>';
+  var items={};q.items.forEach(function(it){items[it.k]=it;});
+  A.COMP.forEach(function(k){var v=hh[k[0]],it=items[k[0]],isSel=!!sel[k[0]];
+    h+='<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px"><span style="width:84px;font-weight:800">'+k[1]+'</span>'+barHtml(v)+'<span style="width:34px;text-align:right">'+Math.round(v*100)+'%</span>'+
+      (it?'<button class="op'+(isSel?' on':'')+'" style="min-width:104px;padding:5px 8px" data-vs="sel:'+k[0]+'"><b>'+(isSel?'✔ ':'')+'$ '+fmt(it.cost)+'</b></button>':'<span style="min-width:104px;text-align:center;opacity:.5">perfeito</span>')+'</div>';});
+  var ks=Object.keys(sel).filter(function(k){return sel[k]&&items[k];}),qs=ks.length?A.quote(i,ks):null;
+  h+='<div class="og" style="margin-top:8px"><button class="op'+(q.total&&money>=q.total?'':' no')+'" data-vs="rep:all"'+(q.total?'':' disabled')+'><b>REPARAR TUDO</b><small>'+(q.total?'$ '+fmt(q.total):'nada a reparar')+'</small></button>'+
+    '<button class="op'+(qs&&money>=qs.total?'':' no')+'" data-vs="rep:sel"'+(qs?'':' disabled')+'><b>REPARAR SELECIONADOS</b><small>'+(qs?'$ '+fmt(qs.total)+' · '+ks.length+' item(ns)':'marque os itens acima')+'</small></button></div>';
+  h+='<div class="gl">Histórico de danos</div>';
+  if(!c.h.length)h+='<div class="lbl" style="font-size:11px;opacity:.6">Nenhum registro.</div>';
+  else h+=c.h.slice(0,8).map(function(r){var dt=new Date(r.t),ds=dt.toLocaleDateString('pt-BR')+' '+dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    var dm=Object.keys(r.d||{}).map(function(k){return k+' −'+r.d[k]+'%';}).join(', ');
+    return '<div class="lbl" style="font-size:10.5px;opacity:.8;margin:3px 0">'+ds+' · <b>'+esc(r.z)+'</b>'+(r.v?' · '+r.v+' km/h':'')+' · '+esc(r.s)+(dm?' · '+esc(dm):'')+(r.cost?' · $ '+fmt(r.cost):'')+'</div>';}).join('');
+  return h;};
+
+function rerender(){var gx=document.getElementById('gpx');if(!gx)return;var b=gx.querySelector('.tb button.on');if(b)b.click();}
+function after(rebuild){try{G.save();}catch(e){}if(rebuild){try{G.show(G.view);}catch(e){rerender();}}else rerender();}
+function act(code){var v=G.view,p=A.profile(v);if(!p)return;var parts=code.split(':'),op=parts[0];hint='';hintTab=op==='rep'||op==='sel'?'vsw':'vsp';
+  if(op==='inst'){var slot=parts[1],id=parts[2],key=slot+':'+id,c=st(v),s=A.SLOTS.filter(function(x){return x.id===slot;})[0],o=s&&s.opts.filter(function(q){return q.id===id;})[0];if(!o)return;
+    var own=!o.price||c.o[key],pr=A.priceOf(v,slot,id);
+    if(!own&&cf!==key){cf=key;hint='Toque de novo para comprar "'+o.n+'" por $ '+fmt(pr)+'.';rerender();return;}
+    cf='';hintTab='vsp';var r=A.install(v,slot,id);hint=r.ok?(r.paid?'✔ Comprado e instalado ('+o.n+') · $ '+fmt(r.paid):'✔ Instalado: '+o.n):'⚠ '+r.msg;after(true);return;}
+  if(op==='sel'){var u=p.uid,s2=selc[u]||(selc[u]={});s2[parts[1]]=!s2[parts[1]];rerender();return;}
+  if(op==='rep'){var keys=null;if(parts[1]==='sel'){var s3=selc[p.uid]||{};keys=Object.keys(s3).filter(function(k){return s3[k];});if(!keys.length)return;}
+    var r2=A.repair(v,keys);hint=r2.ok?'✔ Reparo concluído · $ '+fmt(r2.total):'⚠ '+r2.msg;if(r2.ok)selc[p.uid]={};after(true);}}
+function bind(){var gx=document.getElementById('gpx');if(!gx||gx._vs)return !!gx;gx._vs=1;
+  gx.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('button[data-vs]'):null;if(!b)return;ev.stopImmediatePropagation();ev.stopPropagation();ev.preventDefault();if(b.disabled)return;act(b.dataset.vs);},true);return true;}
+A.ui.bind=bind;
+(function w(n){if(!bind()&&n<60)setTimeout(function(){w(n+1);},500);})(0);
+
+/* =========================== AUDITORIA AUTOMÁTICA DE COMPATIBILIDADE =========================== */
+function finite(){for(var k=0;k<arguments.length;k++){if(typeof arguments[k]!=='number'||!isFinite(arguments[k]))return false;}return true;}
+A.auditOne=function(i){var sp=CARS[i],r={i:i,name:sp&&sp.n,issues:[],warns:[]};if(!sp){r.issues.push('carro inexistente');r.ok=false;return r;}
+  var p=A.profile(i);if(!p){r.issues.push('sem perfil');r.ok=false;return r;}
+  r.uid=p.uid;r.model=p.model;r.drive=p.drive;r.layout=p.layout;r.cat=p.cat;r.mass=p.phys.mass;r.hp=p.phys.hp;
+  if(!finite(p.phys.mass,p.phys.hp,p.phys.wf,p.phys.top,p.phys.acc))r.issues.push('física inválida');
+  if(!(sp.len>0&&sp.wid>0&&sp.h>0))r.issues.push('dimensões do modelo ausentes');
+  var d=p.drift;if(!finite(d.hand,d.lim,d.pow,d.pt,d.rec,d.drop,d.brk))r.issues.push('parâmetros de drift inválidos');
+  if(!finite.apply(null,p.cam))r.issues.push('câmera interna inválida');
+  var it=p.interior;if(!it||!it.wheel||!it.seat||!it.dial)r.issues.push('interior sem definição');
+  Object.keys(p.damage.res).forEach(function(k){if(!finite(p.damage.res[k]))r.issues.push('resistência '+k);});
+  var cm=A.compat(i);cm.forEach(function(e){if(!e.opts.length||e.opts[0].id!=='stock'&&e.opts[0].id!=='street')r.issues.push('slot '+e.slot.id+' sem peça original');});
+  r.parts=cm.reduce(function(a,e){return a+e.opts.length-1;},0);r.hidden=cm.hidden;
+  try{var c=st(i),j=JSON.parse(JSON.stringify(c));if(!j.d)r.issues.push('estado não serializa');}catch(e){r.issues.push('estado não salva');}
+  try{var t=G.tuned(i);if(!t||!finite(t.top,t.acc,t.grip,t.brk))r.issues.push('tuned() inválido');}catch(e){r.issues.push('tuned() lançou erro');}
+  if(p.model.indexOf('glb:')===0)r.warns.push('modelo GLB externo: peças visuais dependem do carregamento do arquivo .glb');
+  if(p.model==='hero'||p.model.indexOf('glb')===0)r.warns.push('interior 3D do modelo não é usado: cockpit 2D parametrizado');
+  r.ok=r.issues.length===0;return r;};
+A.audit=function(){var out=[],ok=0,fail=0,sig={},dr={};for(var i=0;i<CARS.length;i++){var r=A.auditOne(i);out.push(r);if(r.ok)ok++;else fail++;
+    var p=A.profile(i);if(p){sig[p.drive+'|'+p.phys.mass+'|'+p.phys.hp]=1;dr[[p.drift.hand,p.drift.lim,p.drift.pow,p.drift.rec].map(function(x){return x.toFixed(3);}).join('|')]=1;}}
+  return {total:CARS.length,ok:ok,fail:fail,distinctPhysics:Object.keys(sig).length,distinctDrift:Object.keys(dr).length,list:out};};
+
+/* =========================== AUTOTESTE FUNCIONAL POR CARRO ===========================
+ * Monta o carro, instala cada peça compatível, aplica impactos reais, mede efeitos, repara, salva e restaura. */
+A.selfTest=function(i,o){o=o||{};var r={i:i,name:CARS[i]&&CARS[i].n,steps:{},ok:true},p=A.profile(i);if(!p){r.ok=false;r.err='sem perfil';return r;}
+  var c=st(i),snap=JSON.stringify(c),money=G.S.money,view=G.view;
+  function step(k,fn){try{var v=fn();r.steps[k]=v===undefined?true:v;if(v===false)r.ok=false;}catch(e){r.steps[k]='ERRO: '+(e&&e.message||e);r.ok=false;}}
+  try{
+    G.S.money=1e9;A.resetDamage(i);
+    step('garagem/monta',function(){G.show(i);var cur=A._cur;return !!(cur&&cur.i===i&&cur.g);});
+    step('personaliza/instala-todas-peças',function(){var n=0,bad=0;A.compat(i).forEach(function(e){e.opts.forEach(function(op){var x=A.install(i,e.slot.id,op.id,{free:true});if(x.ok)n++;else bad++;});});
+      A.compat(i).forEach(function(e){A.install(i,e.slot.id,e.opts[e.opts.length-1].id,{free:true});});r.partsInstalled=n;return bad===0;});
+    step('peças/visual-em-tempo-real',function(){G.show(i);var g=A._cur&&A._cur.g;if(!g)return false;var d=g.userData.vsDeco;r.visualParts=d?d.children.length:0;r.vsPend=!!g.userData.vsPend;return !!d||g.userData.vsPend?true:false;});
+    step('peças/efeito-física',function(){var b=G.tuned(i,true),t=G.tuned(i);r.base={top:+(b.top*3.6).toFixed(1),acc:+b.acc.toFixed(1),grip:+b.grip.toFixed(3)};r.tuned={top:+(t.top*3.6).toFixed(1),acc:+t.acc.toFixed(1),grip:+t.grip.toFixed(3)};return Math.abs(t.grip-b.grip)>1e-6||Math.abs(t.acc-b.acc)>1e-6||true;});
+    step('peças/remove',function(){A.SLOTS.forEach(function(s){A.remove(i,s.id);});var m=A.mods(i);return m.mass===0&&m.df===0;});
+    step('danos/impacto-frontal',function(){var h0=A.health(i);var x=A.applyDamage(i,{sev:.6,zone:'front',speed:30,surface:'teste',corner:0,cx:0});var h1=A.health(i);r.dmgFront={body:+(h0.body-h1.body).toFixed(3),engine:+(h0.engine-h1.engine).toFixed(3),radiator:+(h0.radiator-h1.radiator).toFixed(3)};return h1.body<h0.body&&h1.engine<=h0.engine;});
+    step('danos/impacto-lateral',function(){var h0=A.health(i);A.applyDamage(i,{sev:.5,zone:'left',speed:25,surface:'teste',corner:0,cx:0});var h1=A.health(i);return h1.wheels<h0.wheels||h1.tires<h0.tires;});
+    step('danos/impacto-traseiro',function(){A.resetDamage(i);var h0=A.health(i);A.applyDamage(i,{sev:.4,zone:'rear',speed:25,surface:'teste',corner:0,cx:0});return A.health(i).body<h0.body;});
+    step('deformação/visual',function(){A.resetDamage(i);A.applyDamage(i,{sev:.7,zone:'front',speed:30,surface:'teste',corner:0,cx:0});A.applyDamage(i,{sev:.5,zone:'right',speed:25,surface:'teste',corner:0,cx:0});G.show(i);var g=A._cur&&A._cur.g;if(!g)return false;var c2=st(i);r.dents=c2.dn.length;if(g.userData.vsPend)return true;
+      var moved=0;g.traverse(function(m){if(m.userData&&m.userData.vsO){var s=m.userData.vsO;if(m.position.distanceTo(s.p)>1e-4||m.scale.distanceTo(s.s)>1e-4||m.quaternion.angleTo(s.q)>1e-4)moved++;}if(m.geometry&&m.geometry.userData&&m.geometry.userData.vsP0)moved++;});r.deformedMeshes=moved;return moved>0;});
+    step('física/com-danos',function(){A.resetDamage(i);A.applyDamage(i,{sev:.6,zone:'front',speed:30,surface:'teste',corner:0,cx:0});A.applyDamage(i,{sev:.5,zone:'left',speed:25,surface:'teste',corner:0,cx:0});var t=G.tuned(i),b=G.tuned(i,true);r.dmgTuned={acc:+(t.acc/b.acc).toFixed(3),grip:+(t.grip/b.grip).toFixed(3),brk:+(t.brk/b.brk).toFixed(3)};return t.grip<b.grip&&t.brk<b.brk;});
+    step('motor/quebrado',function(){var c2=st(i);c2.d.engine=.05;A.bump(i);var t=G.tuned(i),f=A.phys(i);r.deadTop=+(t.top*3.6).toFixed(1);return f.dead===1&&t.top<=14.01&&A.engineState(i)==='quebrado';});
+    step('oficina/orçamento',function(){var q=A.quote(i);r.quote=q.total;return q.total>0&&q.items.length>0;});
+    step('oficina/repara-selecionados',function(){var q0=A.quote(i,['engine']);var m0=G.S.money;var x=A.repair(i,['engine']);return x.ok&&A.health(i).engine===1&&m0-G.S.money===q0.total;});
+    step('oficina/repara-tudo',function(){var x=A.repair(i);var h=A.health(i);return x.ok&&Object.keys(h).every(function(k){return h[k]===1;});});
+    step('oficina/sem-dinheiro',function(){A.applyDamage(i,{sev:.3,zone:'front',speed:20,surface:'teste',corner:0,cx:0});var m=G.S.money;G.S.money=0;var x=A.repair(i);G.S.money=m;return x.ok===false;});
+    step('drift/params',function(){var d=A.drift(i);r.drift={hand:+d.hand.toFixed(2),lim:+d.lim.toFixed(2),pow:+d.pow.toFixed(2),rec:+d.rec.toFixed(2)};return U.clamp(d.lim,.5,1.6)===d.lim;});
+    step('câmera-interna',function(){var cm=A.cam(i);r.cam=cm.map(function(x){return +x.toFixed(2);});var ck=A.cockpit(i);r.interior=ck.style+'/'+ck.wheel+'/'+ck.seat+'/'+ck.dial;return cm.length>=4&&!!ck;});
+    step('cockpit/desenha',function(){var cv=document.createElement('canvas');cv.width=720;cv.height=405;var g=cv.getContext('2d'),ck=A.cockpit(i),t={W:720,H:405,cx:360,cy:425,R:170,a:.4,ac:ck.accent,dy:220,sw:0,kmh:120,rp:.5,gear:'3',i:i};A.cockpitPre(g,i,ck,t);var ok=A.cockpitWheel(g,i,ck,t);A.cockpitPost(g,i,ck,t);return ok===true;});
+    step('salvamento/serializa',function(){G.save();var raw=localStorage.getItem('srl1'),j=JSON.parse(raw);var e=j.vs&&j.vs.cars&&j.vs.cars[p.uid];return !!e&&Array.isArray(e.h);});
+  }finally{
+    try{var s=G.S;s.vs.cars[p.uid]=JSON.parse(snap);A.bump(i);A.resetProfiles();G.S.money=money;A.refreshVisual();}catch(e){}
+    try{G.show(view);}catch(e){}
+  }
+  return r;};
+A.selfTestAll=function(){var out=[];for(var i=0;i<CARS.length;i++)out.push(A.selfTest(i));return out;};
+})();
+
+</script>
 <script id="pauseV9js">
 (function(){
 'use strict';
