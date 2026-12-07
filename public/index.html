@@ -2951,12 +2951,14 @@ function mmUiUpd(){const s=document.getElementById('mmZs');if(s&&document.active
  M2.addEventListener('pointerup',end);M2.addEventListener('pointercancel',end);M2.style.touchAction='none';
  mmUiUpd();})();
 window.addEventListener('keydown',e=>{if(mode!=='free'||!running)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;if(e.key==='+'||e.key==='=')mmSetT(mmT/1.45);else if(e.key==='-'||e.key==='_')mmSetT(mmT*1.45);});
-function mmUiSync(){const on=mm2.style.display==='block';if(!on){if(mmCtl.style.display!=='none'){mmCtl.style.display='none';mm2.style.pointerEvents='';poiCard();}return;}
+function mmUiSync(){const on=mm2.style.display==='block'&&mode==='free'&&running;if(!on){if(mmCtl.style.display!=='none'){mmCtl.style.display='none';mm2.style.pointerEvents='';poiCard();}mmPoiEl.style.display='none';return;}
  if(mmCtl.style.display!=='flex'){mmCtl.style.display='flex';mmUiUpd();mmPosT=0;}
  const he=document.body.classList.contains('hudEdit');mm2.style.pointerEvents=he?'':'auto';
  if(--mmPosT<=0){mmPosT=15;const r=mm2.getBoundingClientRect();if(r.width>0){mmCssW=r.width;mmCtl.style.right=Math.round(innerWidth-r.right)+'px';mmCtl.style.top=Math.round(r.bottom+4)+'px';
    if(poiSel){const h=mmCtl.getBoundingClientRect().height;if(mmPoiEl.style.display!=='block')poiCard();mmPoiEl.style.right=Math.round(innerWidth-r.right)+'px';mmPoiEl.style.top=Math.round(r.bottom+4+h+6)+'px';const dd=document.getElementById('mmPoiD');if(dd)dd.textContent='📍 '+poiDist(poiSel)+' m';
     const arrived=poiSel&&poiDist(poiSel)<14&&poiSel.cat==='disc';if(arrived){}}}}}
+/* controles do mapa (zoom/⌖/↺/🧭/≡) e cartão de ponto: só existem na cidade com o mapa aberto; some na garagem, menus e corridas */
+setInterval(function(){if(!(mode==='free'&&running)){if(mmCtl.style.display!=='none')mmCtl.style.display='none';if(mmPoiEl.style.display!=='none')mmPoiEl.style.display='none';if(mode!=='race'||!running){if(mm2.style.display!=='none')mm2.style.display='none';}}},250);
 function mmLayer(c,cx,cz,sc,ca,sa){const u=280/Math.max(60,mmCssW),now=performance.now();c.save();c.lineJoin='round';
  const P=(wx,wz)=>{const dx=(wx-cx)*sc,dy=(wz-cz)*sc;return [140+dx*ca-dy*sa,140+dx*sa+dy*ca];};
  const edge=(X,Y,col)=>{const a=Math.atan2(Y-140,X-140),ex=140+Math.cos(a)*126,ey=140+Math.sin(a)*126;c.save();c.translate(ex,ey);c.rotate(a);c.fillStyle=col||'#ff2a3a';c.strokeStyle='#fff';c.lineWidth=1.2*u;c.beginPath();c.moveTo(5*u,0);c.lineTo(-3.5*u,3.8*u);c.lineTo(-3.5*u,-3.8*u);c.closePath();c.fill();c.stroke();c.restore();};
@@ -5550,7 +5552,7 @@ window.AO_MP_INIT = function (G) {
   /* ===== [CIDADE ONLINE] presença em tempo real (Supabase Realtime): mostra os outros jogadores no mundo aberto =====
      Só roda no mundo aberto em modo ONLINE com conta logada. Canal público 'city-online': broadcast de posição (10x/s) + presence (lista/nomes). */
   const C = { ch: null, cl: null, ready: false, peers: {}, last: 0, me: null, pill: null, list: null, err: '', open: false, gen: 0 };
-  const cityMe = () => { try { const s = window.__ao2 && window.__ao2.state && window.__ao2.state(); const m = s && s.me; return m && m.id ? { id: String(m.id), name: String(m.username || m.name || 'Piloto').slice(0, 20) } : null; } catch (e) { return null; } };
+  const cityMe = () => { try { const s = window.__ao2 && window.__ao2.state && window.__ao2.state(); const m = s && s.me; const u = m && (m.username || m.name); return u ? { id: String(m.id || u).toLowerCase(), name: String(u).slice(0, 20) } : null; } catch (e) { return null; } };
   const cityActive = () => st.mode === 'free' && st.running && window.__aoCityMode === 'online' && !window.__aoArenaOn && !window.__aoDOn;
   function cityPill() {
     if (C.pill) return C.pill;
