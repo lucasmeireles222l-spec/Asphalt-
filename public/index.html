@@ -1883,10 +1883,15 @@ function addRoad(o){
   tx:new Float32Array(n),tz:new Float32Array(n),kind:new Uint8Array(n),gnd:new Float32Array(n),jn:new Int32Array(n).fill(-1),ctrl:cidx.map(c=>Math.round(cum[Math.min(c,cum.length-1)]/step)),spec:o,idx:roads.length,dirt:o.cls==='T'};
  let j=0;for(let k=0;k<n;k++){const s=k*step;while(j<out.length-2&&cum[j+1]<s)j++;const t=(s-cum[j])/Math.max(1e-6,cum[j+1]-cum[j]);r.x[k]=lerp(out[j][0],out[j+1][0],clamp(t,0,1));r.z[k]=lerp(out[j][1],out[j+1][1],clamp(t,0,1));}
  if(r.closed){r.x[n-1]=r.x[0];r.z[n-1]=r.z[0];}
+ else relaxCurv(r,r.hw+(r.wk>0?r.wk:(r.cls!=='N'&&!r.dirt?1.4:0))+.5);
  for(let k=0;k<n;k++){const a=Math.max(0,k-1),b=Math.min(n-1,k+1);let dx=r.x[b]-r.x[a],dz=r.z[b]-r.z[a];const l=Math.hypot(dx,dz)||1;r.tx[k]=dx/l;r.tz[k]=dz/l;}
  (o.spans||[]).forEach(s=>{const a=r.ctrl[s[0]],b=r.ctrl[s[1]],kd=s[2]==='bridge'?1:s[2]==='tunnel'?2:3;for(let k=a;k<=b;k++)r.kind[k]=kd;});
  r.spans=(o.spans||[]).map(s=>({a:r.ctrl[s[0]],b:r.ctrl[s[1]],kind:s[2]==='bridge'?1:s[2]==='tunnel'?2:3,ex:s[3]}));
  elevate(r,o);roads.push(r);byId[r.id]=r;return r;}
+/* [QA-ROTA v5] curvas mais fechadas que a largura da pista (asfalto/acostamento dobram em "lajes soltas"): alisa só os pontos críticos */
+function relaxCurv(r,need){const n=r.n;if(n<5)return;
+ const rad=k=>{const ax=r.x[k]-r.x[k-1],az=r.z[k]-r.z[k-1],bx=r.x[k+1]-r.x[k],bz=r.z[k+1]-r.z[k],la=Math.hypot(ax,az),lb=Math.hypot(bx,bz),cr=(ax*bz-az*bx)/(la*lb||1),ang=Math.asin(clamp(cr,-1,1));return(la+lb)/2/Math.max(1e-6,Math.abs(ang));};
+ for(let it=0;it<120;it++){let mv=0;for(let k=1;k<n-1;k++){if(rad(k)<need){r.x[k]=r.x[k]*.5+(r.x[k-1]+r.x[k+1])*.25;r.z[k]=r.z[k]*.5+(r.z[k-1]+r.z[k+1])*.25;mv=1;}}if(!mv)break;}}
 function elevate(r,o){
  const n=r.n,raw=new Float32Array(n),g=CLS[r.cls].g,win=o.win||(r.cls==='M'?3:r.cls==='T'?3:6);
  for(let k=0;k<n;k++){raw[k]=terrainH(r.x[k],r.z[k]);r.gnd[k]=raw[k];}
@@ -1901,6 +1906,17 @@ function elevate(r,o){
   if(s.kind===1)v+=Math.sin(u*Math.PI)*(s.ex!=null?s.ex:.8);
   if(s.kind===3&&s.ex)v+=s.ex*sstep(0,.35,u)*(1-sstep(.65,1,u));
   y[k]=v;}});
+ /* [QA-ROTA v5] depois dos trechos elevados: propaga a cota para fora (só sobe) para a rampa nunca passar do limite da classe (antes: degrau de 18% na Via Norte-Sul) */
+ const lim2=g*DS*1.02;
+ {for(let it=0;it<8;it++){let ch=0;
+  for(let k=1;k<n;k++){if(k===n-1&&aE!=null)continue;if(y[k]<y[k-1]-lim2){y[k]=y[k-1]-lim2;ch=1;}}
+  for(let k=n-2;k>=0;k--){if(k===0&&aS!=null)continue;if(y[k]<y[k+1]-lim2){y[k]=y[k+1]-lim2;ch=1;}}
+  if(!ch)break;}}
+ if(aS!=null){let same=0;for(let k=1;k<n&&same<3;k++){const v=clamp(y[k],y[k-1]-lim2,y[k-1]+lim2);same=Math.abs(v-y[k])<1e-4?same+1:0;y[k]=v;}}
+ if(aE!=null){let same=0;for(let k=n-2;k>=0&&same<3;k--){const v=clamp(y[k],y[k+1]-lim2,y[k+1]+lim2);same=Math.abs(v-y[k])<1e-4?same+1:0;y[k]=v;}}
+ /* [QA-ROTA v5] ondulações verticais: alisa só onde a curvatura vertical passa de 0,3 m por amostra (longe de pontas, pontes e túneis) */
+ {const lock=new Uint8Array(n);for(let k=0;k<n;k++)if(r.kind[k]!==0||(k<4)||(k>n-5))for(let q=-3;q<=3;q++)if(k+q>=0&&k+q<n)lock[k+q]=1;
+  for(let it=0;it<10;it++){let ch=0;for(let k=1;k<n-1;k++){if(lock[k])continue;const b=y[k-1]-2*y[k]+y[k+1];if(Math.abs(b)>.3){y[k]+=b*.4;ch=1;}}if(!ch)break;}}
  r.y.set(y);}
 /* ramos (alças): elevação entre duas estradas */
 function addRamp(o){const rA=byId[o.from],rB=byId[o.to];const r=addRoad(Object.assign({},o,{spans:null}));
@@ -1914,7 +1930,14 @@ function fixJoin(r,which,js){if(!js)return;const q=js.r,ky=q.y[js.k],N=Math.min(
 /* ---------- geradores ---------- */
 const P=(x,z)=>[x,z];
 function ring(cx,cz,rad,n){const o=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;o.push([cx+Math.cos(a)*rad,cz+Math.sin(a)*rad]);}return o;}
-function switchback(a,b,legs,amp){const pts=[a],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L;for(let i=1;i<legs;i++){const t=i/legs,s=(i%2?1:-1)*amp;pts.push([a[0]+dx*t+nx*s,a[1]+dz*t+nz*s]);}pts.push(b);return pts;}
+function switchback(a,b,legs,amp){
+ /* [QA-ROTA v5] serpentina real: retornos em semicírculo (raio >= 14 m = pernas afastadas >= 28 m); antes o spline gerava retornos de ~4 m e pernas sobrepostas */
+ const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),fx=dx/L,fz=dz/L,nx=-fz,nz=fx,nh=Math.max(1,legs-1),R=Math.max(14,L/(2*nh)),W=Math.max(amp,R+10),pts=[],P=(f,l)=>pts.push([a[0]+fx*f+nx*l,a[1]+fz*f+nz*l]);
+ const lin=(f0,l0,f1,l1)=>{const d=Math.hypot(f1-f0,l1-l0),m=Math.max(1,Math.ceil(d/10));for(let i=1;i<=m;i++)P(f0+(f1-f0)*i/m,l0+(l1-l0)*i/m);};
+ P(0,0);let curL=0;
+ for(let i=0;i<nh;i++){const sg=i%2?-1:1,cl=sg*(W-R),f0=2*R*i;lin(f0,curL,f0,cl);
+  for(let q=1;q<=12;q++){const ang=Math.PI-q/12*Math.PI;P(f0+R+Math.cos(ang)*R,cl+sg*Math.sin(ang)*R);}curL=cl;}
+ lin(2*R*nh,curL,2*R*nh,0);pts.push([b[0],b[1]]);return pts;}
 function coastPts(z0,z1,step,off){const o=[];for(let z=z0;z<=z1;z+=step)o.push([CA.shoreW(z)+off,z]);return o;}
 
 /* validação: água (não ponte) / declive */
@@ -1955,7 +1978,7 @@ function build(){
   spans:[[6,8,'bridge',2.5],[18,23,'bridge',5]]});
  addRoad({id:'H2',name:'Via Expressa Sul',cls:'H',pts:[P(-488,235),P(-330,264),P(-160,256),P(-30,250),P(120,247),P(280,243),P(440,234),P(620,255),P(800,305),P(960,362),P(1110,380),P(1196,366)],snapS:true,snapTo:'H1'});
  addRoad({id:'H3',name:'Via Norte-Sul',cls:'H',pts:[P(-30,-1170),P(-50,-1000),P(-70,-850),P(-80,-700),P(-65,-560),P(-55,-440),P(-55,-340),P(-54,-300),P(-52,-262),P(-50,-225),P(-45,-190),P(-40,-100),P(-35,0),P(-30,100),P(-30,150),P(-30,250),P(-32,350),P(-28,420),P(-27,500),P(-26,550),P(-30,579)],
-  spans:[[7,9,'bridge',1.5],[14,16,'via',9]],snapE:true,snapToE:'RB2'});
+  spans:[[7,9,'bridge',1.5],[14,16,'via',12.6]],snapE:true,snapToE:'RB2'});
  /* trevo: 4 alças ligando a Via Expressa (nível) ao viaduto da Via Norte-Sul */
  const C=[-30,250];
  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach((q,i)=>{const sx=q[0],sz=q[1];
@@ -2019,7 +2042,7 @@ function harmonizeJunctions(){
    if(!ok)return;
    const yt=sy/sw;
    /* cruzamento "falso" (pistas em níveis bem diferentes, ex.: pernas de serpentina): não força, para não criar rampa íngreme */
-   let mx=0;nd.mem.forEach(m=>{mx=Math.max(mx,Math.abs(yt-roads[m.r].y[m.k]));});if(mx>1.05){nd.lvl=0;return;}nd.lvl=1;
+   let mx=0;nd.mem.forEach(m=>{mx=Math.max(mx,Math.abs(yt-roads[m.r].y[m.k]));});if(mx>2.2){nd.lvl=0;return;}nd.lvl=1;
    nd.mem.forEach(m=>{const r=roads[m.r],d=yt-r.y[m.k];if(Math.abs(d)<.004)return;
     const g=CLS[r.cls].g,P=Math.ceil((nd.maxHW+2.5)/DS),W=P+clamp(Math.ceil(Math.abs(d)/(g*DS*.5))+3,4,16);
     /* platô plano na área do cruzamento (as pistas ficam coplanares = sem sobreposição piscando) e rampa suave para fora */
@@ -2031,7 +2054,56 @@ function harmonizeJunctions(){
   nd.mem.forEach(m=>{const r=roads[m.r];if(r.kind[m.k]!==0)ok=false;const w=PRI[r.cls]||1;sw+=w;sy+=r.y[m.k]*w;});
   if(!ok||nd.lvl===0)return;const yt=sy/sw,P=Math.ceil((nd.maxHW+2.5)/DS);
   nd.mem.forEach(m=>{const r=roads[m.r];for(let q=-P;q<=P;q++){let kk=m.k+q;if(r.closed)kk=((kk%(r.n-1))+(r.n-1))%(r.n-1);else if(kk<0||kk>=r.n)continue;if(r.kind[kk]===0&&Math.abs(r.y[kk]-yt)<=.3)r.y[kk]=yt;}if(r.closed)r.y[r.n-1]=r.y[0];});});}
-function finalize(){
+/* ---------- [QA-ROTA v5] reconciliação de cotas e cruzamentos ----------
+   Ruas de bairro que tocam/cruzam outra rua em NÍVEIS DIFERENTES (>0,9 m) ficavam flutuando, enterradas ou atravessando a outra.
+   Para cada contato: 1) tenta nivelar suavemente (rampa dentro do limite de declive); 2) se não der, corta a rua antes da outra (rua sem saída) ou remove se sobrar < 24 m. */
+const EDIT_ID=/^(CEN|COM|EST|IND|MAR|MON|NOR|RES|REW|RNO)_/;
+function sliceRoad(r,a,b){const m=b-a+1,N=Object.create(Object.getPrototypeOf(r));Object.assign(N,r);
+ ['x','z','y','tx','tz','kind','gnd','jn'].forEach(f=>{N[f]=r[f].slice(a,b+1);});N.n=m;let L=0;for(let k=1;k<m;k++)L+=Math.hypot(N.x[k]-N.x[k-1],N.z[k]-N.z[k-1]);N.L=L;
+ N.spans=(r.spans||[]).filter(s=>s.a>=a&&s.b<=b).map(s=>({a:s.a-a,b:s.b-a,kind:s.kind,ex:s.ex}));N.ctrl=[0,m-1];N.jn.fill(-1);
+ N.spec=Object.assign({},r.spec,{snapS:false,snapE:false});return N;}
+function segDist2(px,pz,r){let best=1e18;for(let q=0;q<r.n-1;q++){const sd=segDist(px,pz,r.x[q],r.z[q],r.x[q+1],r.z[q+1]);if(sd.d<best)best=sd.d;}return best;}
+function tryLevel(r,k,d,end){ /* end: -1 ponta inicial, 1 ponta final, 0 cruzamento no meio */
+ const g=CLS[r.cls].g,P=Math.ceil((r.hw+r.wk+2)/DS);
+ for(const Lr of[24,42,66,96,132,180]){const w=Math.ceil(Lr/DS),ny=Array.from(r.y),u=j=>{const a=Math.abs(j-k);return a<=P?1:(a>=P+w?0:1-sstep(P,P+w,a));};
+  let ok=true;for(let j=Math.max(0,k-P-w);j<=Math.min(r.n-1,k+P+w);j++){if(end===-1&&j>k)continue;if(end===1&&j<k)continue;if(r.kind[j]!==0){ok=false;break;}
+   const uu=(end===-1&&j<=k)||(end===1&&j>=k)?(Math.abs(j-k)<=P?1:u(j)):u(j);ny[j]=r.y[j]+d*(end===-1&&j<=k?(j>=k-P?1:u(j)):(end===1&&j>=k?(j<=k+P?1:u(j)):uu));}
+  if(!ok)continue;const lo=Math.max(0,k-P-w-1),hi=Math.min(r.n-1,k+P+w+1);
+  for(let j=lo;j<hi;j++)if(Math.abs(ny[j+1]-ny[j])>g*DS*1.3){ok=false;break;}
+  if(ok){for(let j=0;j<r.n;j++)r.y[j]=ny[j];return true;}}
+ return false;}
+function reconcile(){
+ const EDG=8;for(let pass=0;pass<8;pass++){
+  const cell=new Map(),ck=(i,j)=>i*100003+j;
+  roads.forEach(r=>{for(let k=0;k<r.n;k++){const key=ck(Math.floor(r.x[k]/EDG),Math.floor(r.z[k]/EDG));let a=cell.get(key);if(!a){a=[];cell.set(key,a);}a.push([r.idx,k]);}});
+  const fixes=new Map();
+  roads.forEach(r=>{if(!EDIT_ID.test(r.id))return;
+   for(let k=0;k<r.n;k++){const cx=Math.floor(r.x[k]/EDG),cz=Math.floor(r.z[k]/EDG);let found=null;
+    for(let dx=-1;dx<=1&&!found;dx++)for(let dz=-1;dz<=1&&!found;dz++){const a=cell.get(ck(cx+dx,cz+dz));if(!a)continue;
+     for(const[ri,q]of a){if(ri===r.idx)continue;const o=roads[ri];if(Math.hypot(o.x[q]-r.x[k],o.z[q]-r.z[k])>6)continue;const d=o.y[q]-r.y[k];if(Math.abs(d)<=.9)continue;
+      const mine=EDIT_ID.test(o.id)?((PRI[r.cls]||1)<(PRI[o.cls]||1)||((PRI[r.cls]||1)===(PRI[o.cls]||1)&&r.id>o.id)):true;if(!mine)continue;found={o,q,d};break;}}
+    if(found){const f=fixes.get(r.idx);if(!f||Math.abs(found.d)<Math.abs(f.d)){}if(!f)fixes.set(r.idx,Object.assign({r,k},found));break;}}});
+  if(!fixes.size)break;
+  const dead=new Set(),added=[];
+  fixes.forEach(f=>{const r=f.r,k=f.k,end=k<=1?-1:(k>=r.n-2?1:0);
+   if(tryLevel(r,end===-1?0:(end===1?r.n-1:k),f.d,end))return;
+   const o=f.o,D=o.hw+o.wk+r.hw+r.wk+3,ok=j=>segDist2(r.x[j],r.z[j],o)>=D;
+   let i0=k,i1=k;while(i0>0&&!ok(i0))i0--;while(i1<r.n-1&&!ok(i1))i1++;
+   const keepA=i0>=4&&ok(i0)?[0,i0]:null,keepB=i1<=r.n-5&&ok(i1)?[i1,r.n-1]:null;
+   if(end===-1){if(keepB){const N=sliceRoad(r,keepB[0],keepB[1]);Object.assign(r,N);}else dead.add(r.idx);}
+   else if(end===1){if(keepA){const N=sliceRoad(r,0,keepA[1]);Object.assign(r,N);}else dead.add(r.idx);}
+   else{const A=keepA&&sliceRoad(r,keepA[0],keepA[1]),B=keepB&&sliceRoad(r,keepB[0],keepB[1]);
+    if(A&&B){Object.assign(r,A);B.id=r.id+'x';B.name=r.name;added.push(B);}else if(A)Object.assign(r,A);else if(B)Object.assign(r,B);else dead.add(r.idx);}});
+  for(let i=roads.length-1;i>=0;i--)if(dead.has(roads[i].idx))roads.splice(i,1);
+  added.forEach(B=>roads.push(B));
+  for(const k in byId)delete byId[k];roads.forEach((r,i)=>{r.idx=i;byId[r.id]=r;});}
+}
+/* [QA-ROTA v5] verificação automática da geometria das vias (usada no console: CA.qa()) */
+function qa(){const o={declive:0,raioCurva:0,enterrada:0,pontasSoltas:0};roads.forEach(r=>{const g=CLS[r.cls].g;
+ for(let k=0;k<r.n-1;k++){const d=Math.hypot(r.x[k+1]-r.x[k],r.z[k+1]-r.z[k])||1;if(Math.abs(r.y[k+1]-r.y[k])/d>g*1.12+.005)o.declive++;}
+ for(let k=0;k<r.n;k++)if(r.kind[k]===0&&r.y[k]-terrainH(r.x[k],r.z[k])<-.5)o.enterrada++;
+ if(!r.closed)[0,r.n-1].forEach(k=>{const nd=r.jn[k]>=0?nodes[r.jn[k]]:null;if(!nd||nd.roads<2)o.pontasSoltas++;});});return o;}
+function finalize(){reconcile();
  roads.forEach(r=>{for(let k=0;k<r.n;k++){if(r.kind[k]===0&&'HAPRS'.indexOf(r.cls)>=0&&r.y[k]-terrainH(r.x[k],r.z[k])>3.6)r.kind[k]=3;}});
  /* [CORREÇÃO v2] 1) cruzamentos: todas as pistas que se encontram passam a ter a MESMA cota no nó (suave, sem degrau) */
  buildGraph();harmonizeJunctions();
@@ -2099,7 +2171,7 @@ function roadDist(x,z,ymax){const a=hashR.get(hk(Math.floor(x/HC),Math.floor(z/H
 function roadNear(x,z){const a=hashR.get(hk(Math.floor(x/HC),Math.floor(z/HC)));let best=1e9,bx=0,bz=0,bi=-1;if(!a)return null;
  for(let q=0;q<a.length;q++){const ri=(a[q]/4096)|0,k=a[q]-ri*4096,r=roads[ri];const sd=segDist(x,z,r.x[k],r.z[k],r.x[k+1],r.z[k+1]);const e=sd.d-r.hw-r.wk;if(e<best){best=e;bx=lerp(r.x[k],r.x[k+1],sd.t);bz=lerp(r.z[k],r.z[k+1],sd.t);bi=ri;}}
  return bi<0?null:{e:best,px:bx,pz:bz,ri:bi};}
-return Object.assign(CA,{CLS,KIND,roads,byId,nodes,build,addRoad,roadCands,groundAt,roadDist,roadNear,nearestOnRoad,DS,hk,HC,ring});
+return Object.assign(CA,{qa,CLS,KIND,roads,byId,nodes,build,addRoad,roadCands,groundAt,roadDist,roadNear,nearestOnRoad,DS,hk,HC,ring});
 })(CA);
 
 CA.KIT=[{"n":"casa_simples","c":"residencial","nv":1284,"ni":1752,"w":1.9,"h":1.15,"d":1.9,"o":0,"len":22764},{"n":"casa_sobrado","c":"residencial","nv":1242,"ni":1692,"w":1.9,"h":1.53,"d":1.9,"o":22764,"len":22016},{"n":"casas_geminadas","c":"residencial","nv":1314,"ni":1764,"w":1.9,"h":0.99,"d":1.9,"o":44780,"len":23240},{"n":"predio_alto","c":"residencial","nv":2118,"ni":3024,"w":1.9,"h":3.93,"d":1.9,"o":68020,"len":37820},{"n":"predio_apartamentos","c":"residencial","nv":2520,"ni":3624,"w":1.9,"h":2.84,"d":1.9,"o":105840,"len":45048},{"n":"banco","c":"comercial","nv":1380,"ni":1986,"w":1.911,"h":1.36,"d":1.9,"o":150888,"len":24672},{"n":"escritorio","c":"comercial","nv":1728,"ni":2460,"w":1.9,"h":3.118,"d":1.9,"o":175560,"len":30840},{"n":"hotel","c":"comercial","nv":1376,"ni":2034,"w":1.9,"h":3.35,"d":1.975,"o":206400,"len":24708},{"n":"loja_esquina","c":"comercial","nv":1404,"ni":1956,"w":1.915,"h":1.24,"d":1.9,"o":231108,"len":24972},{"n":"mercado","c":"comercial","nv":1068,"ni":1536,"w":1.9,"h":0.93,"d":1.9,"o":256080,"len":19092},{"n":"posto_recarga","c":"comercial","nv":1368,"ni":1908,"w":1.925,"h":1.005,"d":1.9,"o":275172,"len":24336},{"n":"restaurante","c":"comercial","nv":1530,"ni":2214,"w":1.9,"h":1.32,"d":1.905,"o":299508,"len":27380},{"n":"shopping","c":"comercial","nv":1710,"ni":2388,"w":3.9,"h":1.182,"d":3.9,"o":326888,"len":30428},{"n":"biblioteca","c":"publicos","nv":1668,"ni":2436,"w":2.011,"h":1.69,"d":2,"o":357316,"len":29892},{"n":"bombeiros","c":"publicos","nv":1378,"ni":2010,"w":2,"h":1.74,"d":2,"o":387208,"len":24692},{"n":"centro_pesquisa","c":"publicos","nv":2036,"ni":2856,"w":4,"h":2.095,"d":4,"o":411900,"len":36252},{"n":"centro_tecnologia","c":"publicos","nv":1486,"ni":2058,"w":2,"h":2.65,"d":2,"o":448152,"len":26408},{"n":"escola","c":"publicos","nv":2664,"ni":3984,"w":4.06,"h":1.65,"d":4,"o":474560,"len":47928},{"n":"hospital","c":"publicos","nv":2478,"ni":3672,"w":4,"h":2.64,"d":4.08,"o":522488,"len":44516},{"n":"monumento","c":"publicos","nv":2572,"ni":3462,"w":4,"h":3.14,"d":4.05,"o":567004,"len":45504},{"n":"museu","c":"publicos","nv":2578,"ni":3714,"w":6,"h":2.69,"d":6,"o":612508,"len":46100},{"n":"policia","c":"publicos","nv":1572,"ni":2316,"w":2,"h":1.81,"d":2,"o":658608,"len":28212},{"n":"posto_saude","c":"publicos","nv":1506,"ni":2172,"w":2,"h":1.16,"d":2.011,"o":686820,"len":26936},{"n":"prefeitura","c":"publicos","nv":2400,"ni":3438,"w":4,"h":2.99,"d":4,"o":713756,"len":42876},{"n":"universidade","c":"publicos","nv":2802,"ni":4056,"w":6,"h":3.39,"d":6,"o":756632,"len":50144},{"n":"fabrica","c":"industrial","nv":2734,"ni":4116,"w":4,"h":2.84,"d":4,"o":806776,"len":49244},{"n":"galpao","c":"industrial","nv":1494,"ni":2244,"w":2,"h":1.11,"d":2.05,"o":856020,"len":26900},{"n":"oficina","c":"industrial","nv":2076,"ni":3492,"w":2,"h":1.13,"d":2,"o":882920,"len":38124},{"n":"porto","c":"industrial","nv":2106,"ni":3060,"w":4,"h":2.14,"d":4,"o":921044,"len":37712},{"n":"termeletrica","c":"energia","nv":1722,"ni":2532,"w":4,"h":3.518,"d":4,"o":958756,"len":30896},{"n":"usina_carvao","c":"energia","nv":1134,"ni":1536,"w":4,"h":4.799,"d":4,"o":989652,"len":20084},{"n":"parque_eolico","c":"energia","nv":1716,"ni":2538,"w":4,"h":4.45,"d":4,"o":1009736,"len":30816},{"n":"poste_energia","c":"energia","nv":528,"ni":792,"w":2,"h":2.63,"d":2,"o":1040552,"len":9504},{"n":"usina_solar","c":"energia","nv":1902,"ni":2832,"w":6,"h":1.5,"d":6,"o":1050056,"len":34196},{"n":"usina_biomassa","c":"energia","nv":2118,"ni":3168,"w":4,"h":3.56,"d":4,"o":1084252,"len":38108},{"n":"semaforo","c":"mobiliario","nv":912,"ni":1440,"w":0.99,"h":1.38,"d":0.22,"o":1122360,"len":16560},{"n":"poste_luz","c":"mobiliario","nv":468,"ni":708,"w":0.634,"h":1.715,"d":0.187,"o":1138920,"len":8436},{"n":"poste_solar","c":"mobiliario","nv":660,"ni":960,"w":0.7,"h":1.755,"d":0.271,"o":1147356,"len":11820},{"n":"placa_pare","c":"mobiliario","nv":240,"ni":408,"w":0.277,"h":0.819,"d":0.1,"o":1159176,"len":4416},{"n":"banco_praca","c":"mobiliario","nv":912,"ni":1260,"w":0.72,"h":0.37,"d":0.222,"o":1163592,"len":16200},{"n":"ponto_onibus","c":"mobiliario","nv":1116,"ni":1440,"w":1.126,"h":0.845,"d":0.51,"o":1179792,"len":19620},{"n":"lixeira","c":"mobiliario","nv":516,"ni":852,"w":0.22,"h":0.5,"d":0.265,"o":1199412,"len":9444},{"n":"hidrante","c":"mobiliario","nv":768,"ni":1266,"w":0.23,"h":0.325,"d":0.215,"o":1208856,"len":14052},{"n":"quiosque","c":"mobiliario","nv":944,"ni":1386,"w":0.92,"h":1.03,"d":1.06,"o":1222908,"len":16932},{"n":"bicicletario","c":"mobiliario","nv":870,"ni":1428,"w":0.9,"h":0.368,"d":0.62,"o":1239840,"len":15908},{"n":"vaso_planta","c":"mobiliario","nv":828,"ni":984,"w":0.46,"h":0.413,"d":0.46,"o":1255748,"len":14388},{"n":"parquinho","c":"mobiliario","nv":1248,"ni":1788,"w":1.54,"h":0.68,"d":1.068,"o":1270136,"len":22296},{"n":"placa_educativa","c":"mobiliario","nv":618,"ni":822,"w":0.72,"h":0.69,"d":0.16,"o":1292432,"len":10916},{"n":"cerca_madeira","c":"mobiliario","nv":762,"ni":1044,"w":2,"h":0.34,"d":0.073,"o":1303348,"len":13520},{"n":"orelhao","c":"mobiliario","nv":708,"ni":828,"w":0.323,"h":0.83,"d":0.36,"o":1316868,"len":12276},{"n":"bebedouro","c":"mobiliario","nv":920,"ni":1416,"w":0.387,"h":0.442,"d":0.347,"o":1329144,"len":16632},{"n":"semaforo_pedestre","c":"mobiliario","nv":420,"ni":636,"w":0.14,"h":0.88,"d":0.183,"o":1345776,"len":7572},{"n":"parque","c":"parques","nv":3160,"ni":4452,"w":8,"h":1.78,"d":8,"o":1353348,"len":56304},{"n":"ecoparque","c":"parques","nv":3152,"ni":4440,"w":6,"h":3.53,"d":6,"o":1409652,"len":56160},{"n":"parque_linear","c":"parques","nv":2094,"ni":2700,"w":6.334,"h":1.365,"d":6,"o":1465812,"len":36812},{"n":"telhado_verde","c":"parques","nv":2934,"ni":3996,"w":4,"h":2.827,"d":4.16,"o":1502624,"len":52004},{"n":"araucaria","c":"vegetacao","nv":1014,"ni":1644,"w":1.37,"h":1.8,"d":1.36,"o":1554628,"len":18500},{"n":"arbustos","c":"vegetacao","nv":600,"ni":600,"w":0.644,"h":0.289,"d":0.579,"o":1573128,"len":10200},{"n":"buriti","c":"vegetacao","nv":1214,"ni":1908,"w":0.965,"h":1.952,"d":1.014,"o":1583328,"len":22028},{"n":"ipe_amarelo","c":"vegetacao","nv":912,"ni":1164,"w":1.1,"h":1.73,"d":0.76,"o":1605356,"len":16008},{"n":"pedras","c":"vegetacao","nv":308,"ni":324,"w":0.696,"h":0.3,"d":0.48,"o":1621364,"len":5268},{"n":"barco_pesca","c":"beira_rio","nv":774,"ni":1236,"w":1.7,"h":0.595,"d":1.7,"o":1626632,"len":14084},{"n":"canoa","c":"beira_rio","nv":522,"ni":888,"w":1.5,"h":0.15,"d":1.5,"o":1640716,"len":9608},{"n":"trapiche","c":"beira_rio","nv":1096,"ni":1710,"w":1.4,"h":0.77,"d":1.825,"o":1650324,"len":19860},{"n":"boia_rio","c":"beira_rio","nv":644,"ni":1092,"w":0.76,"h":0.52,"d":0.76,"o":1670184,"len":11844},{"n":"garca","c":"beira_rio","nv":534,"ni":666,"w":0.38,"h":0.673,"d":0.42,"o":1682028,"len":9344},{"n":"capivara","c":"beira_rio","nv":696,"ni":900,"w":0.609,"h":0.302,"d":0.64,"o":1691372,"len":12240},{"n":"carro","c":"veiculos","nv":888,"ni":1392,"w":0.48,"h":0.376,"d":0.924,"o":1703612,"len":16104},{"n":"carro_eletrico","c":"veiculos","nv":936,"ni":1464,"w":0.48,"h":0.376,"d":0.974,"o":1719716,"len":16968},{"n":"taxi","c":"veiculos","nv":1008,"ni":1560,"w":0.48,"h":0.426,"d":0.974,"o":1736684,"len":18240},{"n":"onibus","c":"veiculos","nv":1200,"ni":1848,"w":0.56,"h":0.655,"d":1.825,"o":1754924,"len":21696},{"n":"caminhao","c":"veiculos","nv":1272,"ni":2028,"w":0.56,"h":0.626,"d":1.433,"o":1776620,"len":23136},{"n":"ambulancia","c":"veiculos","nv":1224,"ni":1872,"w":0.52,"h":0.611,"d":1.125,"o":1799756,"len":22104},{"n":"caminhao_bombeiros","c":"veiculos","nv":1992,"ni":3084,"w":0.56,"h":0.591,"d":1.577,"o":1821860,"len":36048},{"n":"caminhao_lixo","c":"veiculos","nv":1176,"ni":1848,"w":0.56,"h":0.716,"d":1.505,"o":1857908,"len":21336},{"n":"bicicleta","c":"veiculos","nv":612,"ni":996,"w":0.16,"h":0.358,"d":0.62,"o":1879244,"len":11172},{"n":"ponto_coleta","c":"residuos","nv":1812,"ni":2496,"w":2,"h":0.968,"d":2,"o":1890416,"len":32172},{"n":"reservatorio","c":"agua","nv":1656,"ni":2604,"w":2,"h":2.06,"d":2.03,"o":1922588,"len":30048},{"n":"caixa_dagua","c":"agua","nv":2448,"ni":3696,"w":2,"h":2.8,"d":2,"o":1952636,"len":44112}];
@@ -2471,6 +2543,12 @@ function mkRender(THREE,cityG,scene,camera,ext){
       if(t0-g0<.3&&t1-g1<.3)continue;
       const b0=Math.min(g0,t0-.05)-.03,b1=Math.min(g1,t1-.05)-.03,cc=wk>0?COL.curb:COL.soil,A=o.struct.v(x0,t0,z0,cc),B=o.struct.v(x1,t1,z1,cc),C=o.struct.v(x0,b0,z0,cc),D=o.struct.v(x1,b1,z1,cc);o.struct.q(A,B,C,D);}}
    }});
+  /* [QA-ROTA v5] fim de rua: barreira de concreto cruzando a pista (a rua nunca termina "no vazio") */
+  roads.forEach(r=>{if(r.closed||r.cls==='T')return;[0,r.n-1].forEach(e=>{const nd=r.jn[e]>=0?CA.nodes[r.jn[e]]:null;if(nd&&nd.roads>=2)return;if(r.kind[e]!==0)return;
+   const dir=e===0?-1:1,tx=r.tx[e]*dir,tz=r.tz[e]*dir,nx=-tz,nz=tx,hwc=r.hw+(r.wk>0?r.wk:0)+.3,y0=r.y[e]-.05,y1=r.y[e]+1.1,px=r.x[e]+tx*.8,pz=r.z[e]+tz*.8,o=sg(px,pz);
+   const V=(l,y,t)=>o.struct.v(px+nx*l+tx*t,y,pz+nz*l+tz*t,COL.rail);
+   const a0=V(-hwc,y0,-.25),a1=V(hwc,y0,-.25),b0=V(-hwc,y1,-.25),b1=V(hwc,y1,-.25),c0=V(-hwc,y1,.25),c1=V(hwc,y1,.25),d0=V(-hwc,y0,.25),d1=V(hwc,y0,.25);
+   o.struct.q(a0,a1,b0,b1);o.struct.q(b0,b1,c0,c1);o.struct.q(c0,c1,d0,d1);});});
   /* ============ [CORREÇÃO v3 · A] FAIXAS DE PEDESTRE ============
      posição exata (interpolada); tenta várias distâncias do cruzamento; marcas de junção do próprio cruzamento não bloqueiam;
      + travessias no meio das quadras (a cada ~90 m) */
@@ -14998,6 +15076,9 @@ window.AOPause={open:open,resume:resume,isOpen:function(){return isOpen;}};
 :root{--xr:#ff2a3a;--xr2:#b30d1c;--xg:#f6c244;--xk:#0a0507}
 body.xmOn #ov>:not(#xmHome):not(#xmSheet):not(#xmSetPg):not(#xmFrPg):not(#bot),body.xmOn #aoCB{display:none!important}
 body.xmOn #ov{background:#0a0507!important;padding:0!important;overflow:hidden!important}
+/* [QA-HUD v5] controles do minimapa e barra ONLINE só aparecem na cidade (nunca sobre o menu) e ficam menores */
+body.xmOn #owPill,body.xmOn #mmZc,body.xmOn #mmPoi,body.xmOn #mmLeg{display:none!important}
+#mmZc{transform:scale(.78);transform-origin:top right}#owPill{transform:scale(.82);transform-origin:top left}
 body.xmOn #bot{position:absolute;left:-9999px;top:0;width:360px;visibility:hidden;pointer-events:none}
 #xmHome{position:fixed;inset:0;z-index:2;display:none;overflow:hidden;color:#fff;text-align:left;font-family:'Bahnschrift','Roboto Condensed','Arial Narrow',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 body.xmOn #xmHome{display:grid}
