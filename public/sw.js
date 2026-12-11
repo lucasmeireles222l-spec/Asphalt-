@@ -5,14 +5,14 @@
  * - Ativação só quando o jogador toca em ATUALIZAR AGORA (mensagem SKIP_WAITING).
  * - Abre offline a última versão instalada. Nunca toca em /ws, /health, Supabase nem salvamentos. */
 'use strict';
-const VERSION = '2026.11.26-3';
-const BUILD_HASH = '6d5e10cc9909a6f4';
+const VERSION = '2026.12.11-1';
+const BUILD_HASH = 'f58c06b09214c42f';
 const FILES = {
-  "/index.html": "6d5e10cc9909a6f46a63f1db75fdbdcab3caf27a56a79dacd24e729585492bc2",
-  "/manifest.webmanifest": "5f5e84ce100355c686ea66affaaec3b18f830cbd2ca1b3014c41f56237f6ba11",
-  "/icon-192.png": "4d200ce2a56424705b5b1abd45e10c8a86f5f890e6154535a045b9008aad1921",
-  "/icon-512.png": "e133d90009f85d794eac32ce14c562ae277e47130a6f3bfd5e3f4fe59469a8d2",
-  "/icon-maskable-512.png": "ac6f36c82d54435461859044fd2292db4e50164273c1c331c33e9da8e441b493"
+  "/index.html": "f58c06b09214c42ffc8cc7232891365ab1a6fd9456d6f1c96dee7bc7efdcda1f",
+  "/manifest.webmanifest": "a032300930d554092791ea13895dacd3089a8df4f707cc079d010438fa9ea1c0",
+  "/icon-192.png": "70ed9b5de43610fadf4aa7c650777e4c10404c97a0f1c390d6c745cf37dff5c0",
+  "/icon-512.png": "33a62dddb6a8f02ed92fd0299161a68b005da7b2e7e023de4bd78a0f58e87a6c",
+  "/icon-maskable-512.png": "174144f3f3a3295930af008daf82fcd5f1e4fee2261080133d4baa2513c9b980"
 };                 /* { "/index.html": "sha256…", … } */
 const STRICT = true;                     /* false = só avisa no console quando o hash diverge (veja LEIA-ME) */
 const STATIC = 'ao-static-' + VERSION, RT = 'ao-rt2';   /* novo nome: descarta caches de bibliotecas que possam ter sido gravados com erro */

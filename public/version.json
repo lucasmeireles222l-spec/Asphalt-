@@ -1,11 +1,8 @@
 {
-  "version": "2026.11.17-2",
-  "hash": "ab26095eccb0d533",
-  "date": "2026-11-17",
+  "version": "2026.12.11-1",
+  "hash": "f58c06b09214c42f",
   "notes": [
-    "Correção: resgate de códigos agora mostra o resultado e atualiza o Gold",
-    "Ranqueada: 7 divisões, pontos por corrida online e temporadas com recompensas",
-    "Placar online com o ranking dos jogadores",
-    "Multiplayer online: corridas em tempo real com 2 a 8 jogadores"
+    "Nova tela de carregamento em tela cheia",
+    "Novo nome e ícone do app: TORQYRA"
   ]
 }
