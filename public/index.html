@@ -17116,5 +17116,64 @@ init();
  if(inst)D.addEventListener('pointerup',lock,{capture:true});
 })();
 </script>
+
+<!-- ===== [CORREÇÃO v5] cargos da equipe: nome colorido + ADMINISTRADOR / MODERADOR no menu e nos placares (só visual) ===== -->
+<style id="tqStaffCss">
+.tqStf{font-weight:900!important}
+.tqStf.adm{color:#ff2a3a!important;text-shadow:0 0 8px rgba(255,42,58,.75),0 1px 2px #000!important}
+.tqStf.mod{color:#b45cff!important;text-shadow:0 0 8px rgba(180,92,255,.75),0 1px 2px #000!important}
+.tqStfT{display:block;width:max-content;margin-top:1px;padding:0 5px;border-radius:4px;background:rgba(0,0,0,.5);font:800 .62em/1.35 'Bahnschrift',system-ui,sans-serif!important;font-style:normal!important;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.tqStfT.adm{color:#ffd23a!important}.tqStfT.mod{color:#b45cff!important}
+#xmHome .xmProf.tqAdm #xmPn{color:#ff2a3a!important;text-shadow:0 0 8px rgba(255,42,58,.75),0 1px 2px #000}
+#xmHome .xmProf.tqMod #xmPn{color:#b45cff!important;text-shadow:0 0 8px rgba(180,92,255,.75),0 1px 2px #000}
+#xmHome .xmProf.tqAdm #xmRk{color:#ffd23a!important}
+#xmHome .xmProf.tqMod #xmRk{color:#b45cff!important}
+</style>
+<script id="tqStaffJs">
+(function(){
+/* ===== EQUIPE: troque aqui o nome exato da conta, o cargo e a cor ===== */
+var EQUIPE={
+ 'Lucasdk140':{cargo:'ADMINISTRADOR',tipo:'adm',icone:'👑 '},
+ 'Zeus':      {cargo:'MODERADOR',    tipo:'mod',icone:'🛡️ '}
+};
+var D=document,low={};Object.keys(EQUIPE).forEach(function(n){low[n.toLowerCase()]=n;});
+var esc=function(t){return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');};
+var RX=new RegExp('(^|[^A-Za-z0-9_])('+Object.keys(EQUIPE).map(esc).join('|')+')(?![A-Za-z0-9_])','i');
+var PULA={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,CANVAS:1,SVG:1,svg:1,TITLE:1,NOSCRIPT:1};
+function quem(t){var k=low[String(t).trim().toLowerCase()];return k?EQUIPE[k]:null;}
+/* cartão do perfil no menu principal */
+function perfil(){
+ var pn=D.getElementById('xmPn'),pr=D.getElementById('xmProf'),rk=D.getElementById('xmRk');if(!pn||!pr)return;
+ var q=quem(pn.textContent);
+ pr.classList.toggle('tqAdm',!!q&&q.tipo==='adm');pr.classList.toggle('tqMod',!!q&&q.tipo==='mod');
+ if(q&&rk){var t=q.icone+q.cargo;if(rk.textContent!==t)rk.textContent=t;}
+}
+/* placares, listas, salas e resultados: pinta o nome e põe o cargo embaixo */
+function marca(tn){
+ var p=tn.parentNode;if(!p||p.nodeType!==1)return;
+ if(PULA[p.nodeName]||p.closest('.tqStf,.tqStfT,#xmProf,[contenteditable="true"]'))return;
+ var txt=tn.nodeValue,m=RX.exec(txt);if(!m)return;
+ var nome=m[2],q=quem(nome);if(!q)return;
+ var ini=m.index+m[1].length,sozinho=txt.trim().toLowerCase()===nome.toLowerCase();
+ var depois=tn.splitText(ini);depois.splitText(nome.length);
+ var sp=D.createElement('span');sp.className='tqStf '+q.tipo;sp.textContent=depois.nodeValue;
+ p.replaceChild(sp,depois);
+ if(sozinho&&!p.querySelector('.tqStfT')){var b=D.createElement('span');b.className='tqStfT '+q.tipo;b.textContent=q.cargo;sp.after(b);}
+}
+function varre(raiz){
+ if(!raiz||!D.body)return;
+ var w=D.createTreeWalker(raiz,NodeFilter.SHOW_TEXT,{acceptNode:function(n){return n.nodeValue&&n.nodeValue.length<400&&RX.test(n.nodeValue)?1:3;}}),L=[],n;
+ while((n=w.nextNode()))L.push(n);
+ L.forEach(marca);
+}
+var fila=null,ult=0;
+function agenda(){if(fila)return;var esp=D.body&&D.body.classList.contains('racing')?1500:300;
+ fila=setTimeout(function(){fila=null;ult=Date.now();try{perfil();varre(D.body);}catch(e){}},esp);}
+function liga(){if(!D.body){setTimeout(liga,200);return;}
+ new MutationObserver(agenda).observe(D.body,{childList:true,subtree:true,characterData:true});
+ agenda();setInterval(perfil,1000);}
+liga();
+})();
+</script>
 </body>
 </html>
