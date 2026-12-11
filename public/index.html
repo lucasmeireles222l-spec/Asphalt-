@@ -287,6 +287,19 @@ body.hudEdit #hudEd{display:block}
  #aoLd .fl{inset:2px!important}
  #aoLd .pc{left:87.5%;top:calc(89% + max(6px,.8%));font-size:clamp(16px,5cqw,32px)}
 }
+/* ---- TELA CHEIA (celular deitado): a arte preenche a tela inteira, sem faixas pretas nas laterais ---- */
+@media (min-aspect-ratio:101/100){
+ #aoLd .ui{
+  --aoH:max(100vh,min(56.25vw,120vh));
+  height:var(--aoH)!important;
+  width:max(100vw,calc(var(--aoH)*16/9))!important;
+  max-width:none!important;
+  left:50%!important;
+  top:calc((100vh - var(--aoH))*.6)!important;
+  bottom:auto!important;
+  transform:translateX(-50%)!important;
+ }
+}
 </style>
 <div id="aoLd" role="progressbar" aria-label="Carregando TORQYRA" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
   <div class="bg"></div><div class="vg"></div><div class="glow"></div>
