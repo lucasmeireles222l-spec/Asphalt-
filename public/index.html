@@ -17086,5 +17086,35 @@ init();
 })();
 </script>
 
+
+<!-- ===== [CORREÇÃO v4] perfil com nome inteiro + título (ADMINISTRADOR etc.) + "Nível · XP" como antes; trava deitado no app instalado ===== -->
+<style id="tqProfFix">
+#xmHome .xmBar>.xmProf{flex:0 0 auto!important;min-width:0!important;max-width:none!important}
+#xmHome .xmPn{overflow:visible!important;min-width:0}
+#xmHome .xmPn b{max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap}
+#xmHome .xmPn .xmRk{display:block!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;align-self:flex-start;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.45);font:800 clamp(10px,2vh,15px)/1.2 'Bahnschrift',system-ui,sans-serif!important;letter-spacing:.08em}
+#xmHome .xmPn .xmRk:empty{display:none!important}
+#xmHome #xmLv{display:block!important;font:600 clamp(10px,1.9vh,15px)/1.15 'Bahnschrift',system-ui,sans-serif!important;font-style:normal;opacity:.95;white-space:nowrap;font-variant-numeric:tabular-nums}
+#xmHome .tqLv,#xmHome .tqXt{display:none!important}
+#xmHome .xmPn .xmXp{display:block!important}
+/* celular deitado: o resto da barra encolhe um pouco para o perfil caber inteiro */
+@media (max-height:560px) and (min-aspect-ratio:1/1){
+ #xmHome .xmBar{flex-wrap:nowrap}
+ #xmHome .xmCur{min-width:0;flex:0 1 auto}
+ #xmHome .xmCur b{font-size:clamp(12px,3.6vh,17px)!important;min-width:0!important}
+ #xmHome .xmPn b{font-size:clamp(12px,3.4vh,16px)!important}
+}
+</style>
+<script id="tqOriFix">
+/* app instalado (baixado pelo link): trava a tela deitada ao abrir, ao voltar para o app e no primeiro toque */
+(function(){
+ var W=window,D=document;
+ function lock(){try{var o=screen.orientation;if(o&&o.lock)return o.lock('landscape').catch(function(){});}catch(e){}}
+ var inst=false;try{inst=W.matchMedia('(display-mode: standalone),(display-mode: fullscreen),(display-mode: minimal-ui)').matches||navigator.standalone===true;}catch(e){}
+ lock();
+ D.addEventListener('visibilitychange',function(){if(!D.hidden)lock();});
+ if(inst)D.addEventListener('pointerup',lock,{capture:true});
+})();
+</script>
 </body>
 </html>
