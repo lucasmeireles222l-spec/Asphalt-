@@ -17105,9 +17105,18 @@ init();
 /* celular deitado: o resto da barra encolhe um pouco para o perfil caber inteiro */
 @media (max-height:560px) and (min-aspect-ratio:1/1){
  #xmHome .xmBar{flex-wrap:nowrap}
- #xmHome .xmCur{min-width:0;flex:0 1 auto}
- #xmHome .xmCur b{font-size:clamp(12px,3.6vh,17px)!important;min-width:0!important}
- #xmHome .xmPn b{font-size:clamp(12px,3.4vh,16px)!important}
+ #xmHome .xmBar{gap:4px!important;min-width:0}
+ #xmHome .xmCur{flex:0 0 auto!important;min-width:max-content!important;gap:5px!important;padding:3px 5px 3px 8px!important}
+ #xmHome .xmCur b{font-size:clamp(12px,3.4vh,16px)!important;min-width:0!important;white-space:nowrap;overflow:visible}
+ #xmHome .xmCur svg{width:clamp(20px,5.4vh,26px)!important}
+ #xmHome .xmCoin{width:clamp(18px,5vh,22px)!important;height:clamp(18px,5vh,22px)!important}
+ #xmHome .xmPlus{flex:none!important;width:clamp(18px,5vh,22px)!important;height:clamp(18px,5vh,22px)!important;font-size:clamp(15px,4.4vh,19px)!important}
+ #xmHome .xmIco{flex:none!important;width:clamp(30px,8.6vh,36px)!important;min-height:clamp(30px,8.6vh,36px)!important}
+ #xmHome .xmProf{padding:3px 8px 4px 5px!important;gap:6px!important}
+ #xmHome .xmAvW{width:clamp(28px,8vh,34px)!important;height:clamp(28px,8vh,34px)!important}
+ #xmHome .xmPn b{font-size:clamp(11px,3.2vh,15px)!important}
+ #xmHome .xmPn .xmRk{font-size:clamp(9px,2.5vh,11px)!important}
+ #xmHome #xmLv{font-size:clamp(9px,2.5vh,11px)!important}
 }
 </style>
 <script id="tqOriFix">
@@ -17180,5 +17189,49 @@ function liga(){if(!D.body){setTimeout(liga,200);return;}
 liga();
 })();
 </script>
+
+<!-- ===== [CORREÇÃO v7] MAIS OPÇÕES, CONFIGURAÇÕES e AMIGOS nas cores do menu TORQYRA (azul, ciano, roxo, dourado) — só visual ===== -->
+<style id="tqTemaCss">
+#xmSheet,#xmSetPg,#xmFrPg{--xr:#3aa0ff}
+/* cartão da folha */
+html body #xmSheet{background:rgba(2,4,12,.72)!important}
+html body #xmSheet .xmCard{border:2px solid #3aa0ff!important;border-radius:18px!important;background:linear-gradient(180deg,#14204a 0,#0a1130 45%,#050816 100%)!important;box-shadow:0 0 0 1px #000,0 0 30px rgba(40,130,255,.5),inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 22px rgba(40,130,255,.12)!important}
+html body #xmSheet .xmH{border-bottom:1px solid rgba(90,168,255,.35)!important;background:linear-gradient(180deg,rgba(90,168,255,.14),rgba(90,168,255,0))!important}
+html body #xmSheet .xmX{border:1.5px solid rgba(120,180,255,.55)!important;background:rgba(40,110,255,.12)!important;border-radius:12px!important}
+html body .xmLbl{color:#7fd8ff!important;text-shadow:0 0 10px rgba(60,190,255,.55)}
+html body #xmSheet .aoPanel,html body #xmSheet .aoPanel.open{background:none!important;background-image:none!important}
+html body #xmSheet details.aoCat{border-color:rgba(90,168,255,.45)!important}
+html body #xmSheet .xmBody::-webkit-scrollbar-thumb{background:linear-gradient(#4ee6ff,#bc6dff)!important}
+/* botões: cada um com uma cor do menu principal (padrão azul) */
+html body #xmSheet .xmBody button.aoR,html body #xmSheet .xmBody summary.aoR,html body #xmSheet .xmBody #aoShopRow>button,html body #xmSheet .xmBody .aoPanel button{--t:#3aa0ff!important;--tg:rgba(40,130,255,.5)!important}
+html body #xmSheet #aoAr{--t:#ff9a2a!important;--tg:rgba(255,150,40,.5)!important}
+html body #xmSheet #aoTp{--t:#4ee6ff!important;--tg:rgba(30,200,255,.5)!important}
+html body #xmSheet #aoRacha{--t:#bc6dff!important;--tg:rgba(160,70,255,.5)!important}
+html body #xmSheet #aoEn{--t:#ffc233!important;--tg:rgba(255,180,30,.5)!important;background-color:transparent!important}
+html body #xmSheet .xmBody #aoShopRow>#aoStore,html body #xmSheet #aoStore{--t:#ffc233!important;--tg:rgba(255,180,30,.5)!important}
+html body #xmSheet .xmBody #aoShopRow>#aoRoul,html body #xmSheet #aoRoul{--t:#bc6dff!important;--tg:rgba(160,70,255,.5)!important}
+html body #xmSheet #gg{--t:#dfe3ec!important;--tg:rgba(220,225,240,.35)!important}
+html body #xmSheet details.aoCat:nth-of-type(2n) summary.aoR{--t:#4ee6ff!important;--tg:rgba(30,200,255,.5)!important}
+html body #xmSheet .aoPanel button{border-color:var(--t)!important}
+html body #xmSheet .aoPanel button .nvPips i.on{background:var(--t)!important;box-shadow:0 0 6px var(--t)!important}
+/* configurações */
+html body #xmSetPg{background:radial-gradient(120% 80% at 80% 0,#16285a 0,#0a1130 50%,#04060f 100%)!important}
+html body #xmSetPg .xmSH{border-bottom:1px solid rgba(90,168,255,.4)!important;background:rgba(6,10,26,.88)!important}
+html body #xmSetPg .xmBack{border:1.5px solid #3aa0ff!important;background:linear-gradient(180deg,#3f8cff,#1450e0 55%,#0a2a9c)!important;border-radius:999px!important;box-shadow:0 0 12px rgba(40,130,255,.5)!important}
+html body #xmSetPg .xmSC{border:1px solid rgba(90,168,255,.45)!important;background:linear-gradient(180deg,rgba(19,28,56,.94),rgba(5,8,20,.95))!important;box-shadow:0 0 16px rgba(40,130,255,.16),inset 0 1px 0 rgba(255,255,255,.08)!important}
+html body #xmSetPg .xmSC .aoR,html body #xmSetPg .xmSC button{border-color:rgba(90,168,255,.6)!important;background:linear-gradient(180deg,rgba(40,70,140,.35),rgba(8,12,28,.9))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;color:#fff!important}
+html body #xmSetPg .xmSC .aoR:active,html body #xmSetPg .xmSC button:active{filter:brightness(1.3)}
+html body #xmSetPg .nvH i{border-color:#3aa0ff!important;background:linear-gradient(180deg,#3f8cff,#1450e0)!important;box-shadow:0 0 10px rgba(40,130,255,.55)!important}
+html body #xmSetPg .xmSC:nth-child(4n+2) .nvH i{background:linear-gradient(180deg,#4ee6ff,#0b7497)!important;border-color:#4ee6ff!important;box-shadow:0 0 10px rgba(30,200,255,.55)!important}
+html body #xmSetPg .xmSC:nth-child(4n+3) .nvH i{background:linear-gradient(180deg,#bc6dff,#6522cc)!important;border-color:#bc6dff!important;box-shadow:0 0 10px rgba(160,70,255,.55)!important}
+html body #xmSetPg .xmSC:nth-child(4n+4) .nvH i{background:linear-gradient(180deg,#ffc233,#96500a)!important;border-color:#ffc233!important;box-shadow:0 0 10px rgba(255,180,30,.55)!important}
+html body #xmSetPg .nvH b{color:#fff!important;border-color:transparent!important;background:none!important;box-shadow:none!important;text-shadow:0 0 10px rgba(60,190,255,.6)!important}
+html body #xmSetPg .xmSC.xmSC .xmQ button{border-color:rgba(78,230,255,.55)!important;color:#dff8ff!important}
+html body #xmSetPg input[type=range]{accent-color:#4ee6ff}
+/* amigos */
+html body #xmFrPg .xmFrTabs button{border-color:rgba(90,168,255,.45)!important;background:rgba(8,14,34,.9)!important;color:#cfe4ff!important}
+html body #xmFrPg .xmFrTabs button.on{background:linear-gradient(180deg,#3f8cff,#1450e0 55%,#0a2a9c)!important;border-color:#5aa8ff!important;box-shadow:0 0 14px rgba(40,130,255,.45)!important;color:#fff!important}
+html body #xmFrPg .xmFrP{border-color:rgba(90,168,255,.35)!important;background:rgba(8,14,34,.92)!important}
+</style>
 </body>
 </html>
